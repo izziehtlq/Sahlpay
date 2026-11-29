@@ -34,8 +34,13 @@
         {\footnotesize\bfseries\color{emsigreen}\faUsers\enspace RÉALISÉ PAR}\par\vspace{2mm}
         {\large\bfseries \etudiantA}\par\vspace{0.5mm}{\large\bfseries \etudiantB}\end{tcolorbox}
       \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        \ifx\professeur\empty
+        {\footnotesize\bfseries\color{emsigreen}\faChalkboardTeacher\enspace MODULE}\par\vspace{2mm}
+        {\large\bfseries \cours}\par\vspace{0.5mm}{\small\color{muted}5\textsuperscript{e} année · \annee}
+        \else
         {\footnotesize\bfseries\color{emsigreen}\faChalkboardTeacher\enspace ENCADRÉ PAR}\par\vspace{2mm}
-        {\large\bfseries \professeur}\par\vspace{0.5mm}{\small\color{muted}\cours}\end{tcolorbox}
+        {\large\bfseries \professeur}\par\vspace{0.5mm}{\small\color{muted}\cours}
+        \fi\end{tcolorbox}
       \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
         {\footnotesize\bfseries\color{emsigreen}\faGraduationCap\enspace CLASSE}\par\vspace{2mm}
         {\large\bfseries \classe}\par\vspace{0.5mm}{\small\color{muted}Rendu le \daterendu}\end{tcolorbox}
