@@ -27,8 +27,10 @@ producer.py ──► Kafka (topic transactions, 3 partitions) ──► Spark S
 | `notebooks/02_partie2_rdd.ipynb` | Partie 2 : RDD (`filter`, `reduceByKey`, `aggregateByKey`, `takeOrdered`, lineage, stages) |
 | `notebooks/03_partie3_sparksql.ipynb` | Partie 3 : schémas explicites, DataFrame/SQL, jointure, UDF, Parquet Silver, `explain(True)`, comparatif |
 | `results/` | mesures et sorties brutes produites par les notebooks (JSON, `explain`, `mc ls`, topic Kafka) |
-| `rapport/rapport_jalon1.pdf` | rapport du Jalon 1 ; `rapport/build_report.py` le régénère à partir de `results/` |
-| `rapport/captures/` | captures : UI du Spark Master, console MinIO, DAG (Spark UI), plan SQL |
+| `rapport/Rapport_SahlPay_Jalon1.pdf` | **rapport du Jalon 1** (LaTeX) : page de garde EMSI, schémas, tableaux, captures |
+| `rapport/latex/` | sources du rapport : `rapport.tex`, `generate_tex.py` (tableaux, graphiques et valeurs générés depuis `results/`), logo EMSI |
+| `rapport/captures/` | captures d'écran : Spark Master / Worker UI, History Server, JupyterLab, console MinIO, DAG, plan SQL |
+| `presentation/` | **présentation PowerPoint** du Jalon 1 (`.pptx`, avec notes de l'orateur) et son export PDF |
 
 ## Versions
 
@@ -108,12 +110,23 @@ docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
 Les DAG et stages des applications terminées restent consultables dans le History Server (http://localhost:18080).
 
-### Rapport
+### Rapport (LaTeX)
+
+Le rapport est écrit en LaTeX (XeLaTeX : polices Fira Sans/Fira Mono, TikZ, tcolorbox, fontawesome5). Les tableaux,
+graphiques et chiffres sont générés depuis `results/`, donc toujours cohérents avec les notebooks.
 
 ```bash
-pip install playwright                 # utilise Microsoft Edge déjà installé, aucun navigateur téléchargé
-python rapport/build_report.py         # -> rapport/rapport_jalon1.pdf (noms du binôme en tête du script)
+python rapport/latex/generate_tex.py          # régénère rapport/latex/generated/ depuis results/
+cd rapport/latex
+tectonic -X compile rapport.tex               # ou : xelatex rapport.tex (deux passes) avec TeX Live / MiKTeX
 ```
+
+Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `rapport.tex`.
+
+### Présentation
+
+`presentation/SahlPay_Jalon1_Presentation.pptx` : 11 diapositives (contexte, architecture, Parties 1 à 3, bilan) avec
+graphiques PowerPoint natifs et notes de l'orateur pour la soutenance.
 
 ### Mode flux (Jalon 2)
 

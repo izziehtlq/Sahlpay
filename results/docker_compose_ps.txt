@@ -1,0 +1,8 @@
+NAME                     STATUS                    PORTS
+sahlpay-jupyter          Up 55 minutes             4040-4041->4040-4041, 8888->8888
+sahlpay-kafka            Up 58 minutes (healthy)   9092->9092
+sahlpay-minio            Up 58 minutes (healthy)   9000-9001->9000-9001
+sahlpay-spark-history    Up 58 minutes             18080->18080
+sahlpay-spark-master     Up 57 minutes             7077->7077, 8090->8080
+sahlpay-spark-worker-1   Up 57 minutes             8081->8081
+sahlpay-spark-worker-2   Up 57 minutes             8082->8082

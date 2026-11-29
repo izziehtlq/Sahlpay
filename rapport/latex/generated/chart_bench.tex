@@ -1,0 +1,27 @@
+\begin{tikzpicture}[font=\sffamily]
+\draw[chartgrid] (2.600,0.05) -- (2.600,-2.480);
+\node[charttick] at (2.600,-2.760) {0};
+\draw[chartgrid] (3.378,0.05) -- (3.378,-2.480);
+\node[charttick] at (3.378,-2.760) {0{,}2\,s};
+\draw[chartgrid] (4.156,0.05) -- (4.156,-2.480);
+\node[charttick] at (4.156,-2.760) {0{,}4\,s};
+\draw[chartgrid] (4.933,0.05) -- (4.933,-2.480);
+\node[charttick] at (4.933,-2.760) {0{,}6\,s};
+\draw[chartgrid] (5.711,0.05) -- (5.711,-2.480);
+\node[charttick] at (5.711,-2.760) {0{,}8\,s};
+\fill[chartbar, rounded corners=1.1pt] (2.600,-0.480) rectangle (5.606,-0.140);
+\fill[chartbar] (2.600,-0.480) rectangle (4.103,-0.140);
+\node[chartlabel, anchor=east] at (2.480,-0.310) {RDD};
+\node[chartvalue, anchor=west] at (5.686,-0.310) {0{,}77\,s};
+\fill[chartbar, rounded corners=1.1pt] (2.600,-1.100) rectangle (3.767,-0.760);
+\fill[chartbar] (2.600,-1.100) rectangle (3.183,-0.760);
+\node[chartlabel, anchor=east] at (2.480,-0.930) {DataFrame};
+\fill[chartbar, rounded corners=1.1pt] (2.600,-1.720) rectangle (3.580,-1.380);
+\fill[chartbar] (2.600,-1.720) rectangle (3.090,-1.380);
+\node[chartlabel, anchor=east] at (2.480,-1.550) {Spark SQL};
+\node[chartvalue, anchor=west] at (3.660,-1.550) {0{,}25\,s};
+\fill[chartbar, rounded corners=1.1pt] (2.600,-2.340) rectangle (4.311,-2.000);
+\fill[chartbar] (2.600,-2.340) rectangle (3.456,-2.000);
+\node[chartlabel, anchor=east] at (2.480,-2.170) {DataFrame Parquet};
+\draw[chartaxis] (2.600,0.05) -- (2.600,-2.480);
+\end{tikzpicture}

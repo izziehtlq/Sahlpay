@@ -1,0 +1,93 @@
+== Parsed Logical Plan ==
+'Sort ['category ASC NULLS FIRST, 'montant_total_mad DESC NULLS LAST], true
++- Aggregate [category#23, merchant_city#302], [category#23, merchant_city#302, round(sum(amount_mad#8), 2) AS montant_total_mad#354, count(1) AS nb_paiements#356L]
+   +- Join Inner, (payee_id#3 = merchant_id#20)
+      :- Filter ((type#1 = P2M) AND (status#7 = COMPLETED))
+      :  +- Project [tx_id#0, type#1, payer_wallet#2, payee_id#3, device_id#4, city#5, channel#6, status#7, amount_mad#8, event_time#9, to_date(event_time#9, None, Some(UTC), false) AS event_date#238]
+      :     +- Deduplicate [tx_id#0, status#7]
+      :        +- Filter ((((isnotnull(tx_id#0) AND isnotnull(event_time#9)) AND isnotnull(amount_mad#8)) AND (amount_mad#8 > cast(0 as double))) AND status#7 IN (INITIATED,AUTHORIZED,COMPLETED,REJECTED,REVERSED))
+      :           +- Relation [tx_id#0,type#1,payer_wallet#2,payee_id#3,device_id#4,city#5,channel#6,status#7,amount_mad#8,event_time#9] json
+      +- Project [merchant_id#20, name#21 AS merchant_name#301, city#22 AS merchant_city#302, category#23]
+         +- Relation [merchant_id#20,name#21,city#22,category#23,latitude#24,longitude#25] json
+
+== Analyzed Logical Plan ==
+category: string, merchant_city: string, montant_total_mad: double, nb_paiements: bigint
+Sort [category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST], true
++- Aggregate [category#23, merchant_city#302], [category#23, merchant_city#302, round(sum(amount_mad#8), 2) AS montant_total_mad#354, count(1) AS nb_paiements#356L]
+   +- Join Inner, (payee_id#3 = merchant_id#20)
+      :- Filter ((type#1 = P2M) AND (status#7 = COMPLETED))
+      :  +- Project [tx_id#0, type#1, payer_wallet#2, payee_id#3, device_id#4, city#5, channel#6, status#7, amount_mad#8, event_time#9, to_date(event_time#9, None, Some(UTC), false) AS event_date#238]
+      :     +- Deduplicate [tx_id#0, status#7]
+      :        +- Filter ((((isnotnull(tx_id#0) AND isnotnull(event_time#9)) AND isnotnull(amount_mad#8)) AND (amount_mad#8 > cast(0 as double))) AND status#7 IN (INITIATED,AUTHORIZED,COMPLETED,REJECTED,REVERSED))
+      :           +- Relation [tx_id#0,type#1,payer_wallet#2,payee_id#3,device_id#4,city#5,channel#6,status#7,amount_mad#8,event_time#9] json
+      +- Project [merchant_id#20, name#21 AS merchant_name#301, city#22 AS merchant_city#302, category#23]
+         +- Relation [merchant_id#20,name#21,city#22,category#23,latitude#24,longitude#25] json
+
+== Optimized Logical Plan ==
+Sort [category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST], true
++- Aggregate [category#23, merchant_city#302], [category#23, merchant_city#302, round(sum(amount_mad#374), 2) AS montant_total_mad#354, count(1) AS nb_paiements#356L]
+   +- Project [amount_mad#374, merchant_city#302, category#23]
+      +- Join Inner, (payee_id#366 = merchant_id#20)
+         :- Project [payee_id#366, amount_mad#374]
+         :  +- Filter ((isnotnull(type#362) AND (type#362 = P2M)) AND isnotnull(payee_id#366))
+         :     +- Aggregate [tx_id#0, status#7], [first(type#1, false) AS type#362, first(payee_id#3, false) AS payee_id#366, first(amount_mad#8, false) AS amount_mad#374]
+         :        +- Project [tx_id#0, type#1, payee_id#3, status#7, amount_mad#8]
+         :           +- Filter (isnotnull(status#7) AND (((((isnotnull(tx_id#0) AND isnotnull(event_time#9)) AND isnotnull(amount_mad#8)) AND (amount_mad#8 > 0.0)) AND status#7 IN (INITIATED,AUTHORIZED,COMPLETED,REJECTED,REVERSED)) AND (status#7 = COMPLETED)))
+         :              +- Relation [tx_id#0,type#1,payer_wallet#2,payee_id#3,device_id#4,city#5,channel#6,status#7,amount_mad#8,event_time#9] json
+         +- Project [merchant_id#20, city#22 AS merchant_city#302, category#23]
+            +- Filter isnotnull(merchant_id#20)
+               +- Relation [merchant_id#20,name#21,city#22,category#23,latitude#24,longitude#25] json
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(6) Sort [category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST], true, 0
+   +- AQEShuffleRead coalesced
+      +- ShuffleQueryStage 3
+         +- Exchange rangepartitioning(category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST, 8), ENSURE_REQUIREMENTS, [plan_id=799]
+            +- *(5) HashAggregate(keys=[category#23, merchant_city#302], functions=[sum(amount_mad#374), count(1)], output=[category#23, merchant_city#302, montant_total_mad#354, nb_paiements#356L])
+               +- AQEShuffleRead coalesced
+                  +- ShuffleQueryStage 2
+                     +- Exchange hashpartitioning(category#23, merchant_city#302, 8), ENSURE_REQUIREMENTS, [plan_id=756]
+                        +- *(4) HashAggregate(keys=[category#23, merchant_city#302], functions=[partial_sum(amount_mad#374), partial_count(1)], output=[category#23, merchant_city#302, sum#379, count#380L])
+                           +- *(4) Project [amount_mad#374, merchant_city#302, category#23]
+                              +- *(4) BroadcastHashJoin [payee_id#366], [merchant_id#20], Inner, BuildRight, false
+                                 :- *(4) Project [payee_id#366, amount_mad#374]
+                                 :  +- *(4) Filter ((isnotnull(type#362) AND (type#362 = P2M)) AND isnotnull(payee_id#366))
+                                 :     +- SortAggregate(key=[tx_id#0, status#7], functions=[first(type#1, false), first(payee_id#3, false), first(amount_mad#8, false)], output=[type#362, payee_id#366, amount_mad#374])
+                                 :        +- *(3) Sort [tx_id#0 ASC NULLS FIRST, status#7 ASC NULLS FIRST], false, 0
+                                 :           +- AQEShuffleRead coalesced
+                                 :              +- ShuffleQueryStage 0
+                                 :                 +- Exchange hashpartitioning(tx_id#0, status#7, 8), ENSURE_REQUIREMENTS, [plan_id=621]
+                                 :                    +- SortAggregate(key=[tx_id#0, status#7], functions=[partial_first(type#1, false), partial_first(payee_id#3, false), partial_first(amount_mad#8, false)], output=[tx_id#0, status#7, first#387, valueSet#388, first#389, valueSet#390, first#391, valueSet#392])
+                                 :                       +- *(1) Sort [tx_id#0 ASC NULLS FIRST, status#7 ASC NULLS FIRST], false, 0
+                                 :                          +- *(1) Project [tx_id#0, type#1, payee_id#3, status#7, amount_mad#8]
+                                 :                             +- *(1) Filter ((((((isnotnull(status#7) AND isnotnull(tx_id#0)) AND isnotnull(event_time#9)) AND isnotnull(amount_mad#8)) AND (amount_mad#8 > 0.0)) AND status#7 IN (INITIATED,AUTHORIZED,COMPLETED,REJECTED,REVERSED)) AND (status#7 = COMPLETED))
+                                 :                                +- FileScan json [tx_id#0,type#1,payee_id#3,status#7,amount_mad#8,event_time#9] Batched: false, DataFilters: [isnotnull(status#7), isnotnull(tx_id#0), isnotnull(event_time#9), isnotnull(amount_mad#8), (amou..., Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://lake/bronze/history], PartitionFilters: [], PushedFilters: [IsNotNull(status), IsNotNull(tx_id), IsNotNull(event_time), IsNotNull(amount_mad), GreaterThan(a..., ReadSchema: struct<tx_id:string,type:string,payee_id:string,status:string,amount_mad:double,event_time:timest...
+                                 +- BroadcastQueryStage 1
+                                    +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=643]
+                                       +- *(2) Project [merchant_id#20, city#22 AS merchant_city#302, category#23]
+                                          +- *(2) Filter isnotnull(merchant_id#20)
+                                             +- FileScan json [merchant_id#20,city#22,category#23] Batched: false, DataFilters: [isnotnull(merchant_id#20)], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://lake/bronze/merchants/merchants.json], PartitionFilters: [], PushedFilters: [IsNotNull(merchant_id)], ReadSchema: struct<merchant_id:string,city:string,category:string>
++- == Initial Plan ==
+   Sort [category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST], true, 0
+   +- Exchange rangepartitioning(category#23 ASC NULLS FIRST, montant_total_mad#354 DESC NULLS LAST, 8), ENSURE_REQUIREMENTS, [plan_id=576]
+      +- HashAggregate(keys=[category#23, merchant_city#302], functions=[sum(amount_mad#374), count(1)], output=[category#23, merchant_city#302, montant_total_mad#354, nb_paiements#356L])
+         +- Exchange hashpartitioning(category#23, merchant_city#302, 8), ENSURE_REQUIREMENTS, [plan_id=573]
+            +- HashAggregate(keys=[category#23, merchant_city#302], functions=[partial_sum(amount_mad#374), partial_count(1)], output=[category#23, merchant_city#302, sum#379, count#380L])
+               +- Project [amount_mad#374, merchant_city#302, category#23]
+                  +- BroadcastHashJoin [payee_id#366], [merchant_id#20], Inner, BuildRight, false
+                     :- Project [payee_id#366, amount_mad#374]
+                     :  +- Filter ((isnotnull(type#362) AND (type#362 = P2M)) AND isnotnull(payee_id#366))
+                     :     +- SortAggregate(key=[tx_id#0, status#7], functions=[first(type#1, false), first(payee_id#3, false), first(amount_mad#8, false)], output=[type#362, payee_id#366, amount_mad#374])
+                     :        +- Sort [tx_id#0 ASC NULLS FIRST, status#7 ASC NULLS FIRST], false, 0
+                     :           +- Exchange hashpartitioning(tx_id#0, status#7, 8), ENSURE_REQUIREMENTS, [plan_id=562]
+                     :              +- SortAggregate(key=[tx_id#0, status#7], functions=[partial_first(type#1, false), partial_first(payee_id#3, false), partial_first(amount_mad#8, false)], output=[tx_id#0, status#7, first#387, valueSet#388, first#389, valueSet#390, first#391, valueSet#392])
+                     :                 +- Sort [tx_id#0 ASC NULLS FIRST, status#7 ASC NULLS FIRST], false, 0
+                     :                    +- Project [tx_id#0, type#1, payee_id#3, status#7, amount_mad#8]
+                     :                       +- Filter ((((((isnotnull(status#7) AND isnotnull(tx_id#0)) AND isnotnull(event_time#9)) AND isnotnull(amount_mad#8)) AND (amount_mad#8 > 0.0)) AND status#7 IN (INITIATED,AUTHORIZED,COMPLETED,REJECTED,REVERSED)) AND (status#7 = COMPLETED))
+                     :                          +- FileScan json [tx_id#0,type#1,payee_id#3,status#7,amount_mad#8,event_time#9] Batched: false, DataFilters: [isnotnull(status#7), isnotnull(tx_id#0), isnotnull(event_time#9), isnotnull(amount_mad#8), (amou..., Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://lake/bronze/history], PartitionFilters: [], PushedFilters: [IsNotNull(status), IsNotNull(tx_id), IsNotNull(event_time), IsNotNull(amount_mad), GreaterThan(a..., ReadSchema: struct<tx_id:string,type:string,payee_id:string,status:string,amount_mad:double,event_time:timest...
+                     +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false), [plan_id=568]
+                        +- Project [merchant_id#20, city#22 AS merchant_city#302, category#23]
+                           +- Filter isnotnull(merchant_id#20)
+                              +- FileScan json [merchant_id#20,city#22,category#23] Batched: false, DataFilters: [isnotnull(merchant_id#20)], Format: JSON, Location: InMemoryFileIndex(1 paths)[s3a://lake/bronze/merchants/merchants.json], PartitionFilters: [], PushedFilters: [IsNotNull(merchant_id)], ReadSchema: struct<merchant_id:string,city:string,category:string>

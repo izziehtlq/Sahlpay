@@ -1,0 +1,13 @@
+[2026-11-29 17:08:23 UTC]  11MiB STANDARD bronze/history/transactions_history.jsonl
+[2026-11-29 17:08:25 UTC]  43KiB STANDARD bronze/merchants/merchants.json
+[2026-11-29 17:17:18 UTC]     0B STANDARD silver/transactions_history/_SUCCESS
+[2026-11-29 17:17:16 UTC]  86KiB STANDARD silver/transactions_history/city=Agadir/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC] 301KiB STANDARD silver/transactions_history/city=Casablanca/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC] 103KiB STANDARD silver/transactions_history/city=Fes/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC]  43KiB STANDARD silver/transactions_history/city=Kenitra/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC] 142KiB STANDARD silver/transactions_history/city=Marrakech/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC]  68KiB STANDARD silver/transactions_history/city=Meknes/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC]  50KiB STANDARD silver/transactions_history/city=Oujda/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC] 143KiB STANDARD silver/transactions_history/city=Rabat/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC] 114KiB STANDARD silver/transactions_history/city=Tanger/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet
+[2026-11-29 17:17:17 UTC]  51KiB STANDARD silver/transactions_history/city=Tetouan/part-00000-d5a7eff4-a66d-49c2-b6c1-f1943a4e09ba.c000.snappy.parquet

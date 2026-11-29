@@ -1,0 +1,7 @@
+(4) PythonRDD[10] at collect at /tmp/ipykernel_207/3967005775.py:7 []
+ |  MapPartitionsRDD[9] at mapPartitions at PythonRDD.scala:160 []
+ |  ShuffledRDD[8] at partitionBy at NativeMethodAccessorImpl.java:0 []
+ +-(4) PairwiseRDD[7] at reduceByKey at /tmp/ipykernel_207/3967005775.py:3 []
+    |  PythonRDD[6] at reduceByKey at /tmp/ipykernel_207/3967005775.py:3 []
+    |  s3a://lake/bronze/history/transactions_history.jsonl MapPartitionsRDD[1] at textFile at NativeMethodAccessorImpl.java:0 []
+    |  s3a://lake/bronze/history/transactions_history.jsonl HadoopRDD[0] at textFile at NativeMethodAccessorImpl.java:0 []

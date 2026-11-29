@@ -1,0 +1,964 @@
+% !TEX program = xelatex
+% Rapport du Jalon 1 — Projet SahlPay (Écosystème Big Data 2)
+% Compilation : python generate_tex.py  puis  tectonic -X compile rapport.tex  (ou xelatex x2)
+\documentclass[11pt,a4paper]{article}
+
+% ============================================================== informations de la page de garde
+\newcommand{\professeur}{Pr.~[Nom du professeur]}
+\newcommand{\etudiantA}{Hatim LIQ}
+\newcommand{\etudiantB}{Yasser ETEBBAI}
+\newcommand{\classe}{5IASD3}
+\newcommand{\annee}{2025--2026}
+\newcommand{\cours}{Écosystème Big Data 2}
+\newcommand{\daterendu}{29 novembre 2026}
+\newcommand{\depot}{github.com/izziehtlq/Sahlpay}
+
+% ============================================================== paquets
+\usepackage[a4paper,top=2.6cm,bottom=2.4cm,left=2.1cm,right=2.1cm,headheight=1.25cm,headsep=0.55cm,footskip=1.15cm]{geometry}
+\usepackage[french]{babel}
+\frenchsetup{SmallCapsFigTabCaptions=false}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[scale=0.86]{FiraMono}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,colortbl,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec,titletoc}
+\usepackage{fancyhdr}
+\usepackage{caption,subcaption}
+\usepackage{listings}
+\usepackage{csquotes}
+\usepackage[section]{placeins}
+\usepackage{needspace}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,shadows.blur,backgrounds,fit}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{img/}{../captures/}}
+\input{generated/values.tex}
+
+% ============================================================== couleurs (charte EMSI)
+\definecolor{emsigreen}{HTML}{0C9347}
+\definecolor{emsidark}{HTML}{08703A}
+\definecolor{emsigray}{HTML}{4F5253}
+\definecolor{emsiorange}{HTML}{D84B28}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{soft}{HTML}{F3F6F4}
+\definecolor{line}{HTML}{E1E7E3}
+\definecolor{termbg}{HTML}{1F252B}
+\definecolor{bronze}{HTML}{B9772E}
+\definecolor{silver}{HTML}{7C8792}
+\definecolor{gold}{HTML}{C59A12}
+\color{ink}
+
+% ============================================================== mise en page générale
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.07}
+\setlist{itemsep=0.25em,topsep=0.2em,leftmargin=1.3em}
+\setlist[itemize]{label={\color{emsigreen}\textbullet}}
+\setlist[enumerate]{label={\color{emsigreen}\bfseries\arabic*.}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\arrayrulecolor{line}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\contentsname}{Sommaire}}
+
+\titleformat{\section}[hang]{\LARGE\bfseries\color{ink}}
+  {\tikz[baseline=(n.base)]\node[fill=emsigreen,text=white,rounded corners=2.6mm,minimum width=10.5mm,minimum height=9.5mm,font=\Large\bfseries](n){\thesection};}{0.7em}{}
+\titlespacing*{\section}{0pt}{0.6em}{0.9em}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\textcolor{emsigreen}{\thesubsection}}{0.7em}{}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
+\newcommand{\sectionbreak}{\needspace{16\baselineskip}}
+
+\titlecontents{section}[0pt]{\vspace{0.45em}\normalsize\bfseries}
+  {\tikz[baseline=(n.base)]\node[fill=emsigreen,text=white,rounded corners=1.6mm,minimum width=7.5mm,inner sep=1.2mm,font=\small\bfseries](n){\thecontentslabel};\hspace{0.8em}}
+  {\hspace*{3.2em}}{\hfill\contentspage}
+\titlecontents{subsection}[3.25em]{\vspace{0.02em}\small}
+  {\textcolor{emsigreen}{\thecontentslabel}\hspace{0.7em}}{}{\titlerule*[0.7pc]{\textcolor{line}{.}}\contentspage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\raisebox{-0.3\height}{\includegraphics[height=0.78cm]{emsi-logo.png}}}
+\fancyhead[R]{\small\color{muted}\cours\enspace\textcolor{line}{|}\enspace SahlPay — Jalon 1}
+\fancyfoot[L]{\small\color{muted}\etudiantA\ \& \etudiantB\enspace·\enspace\classe}
+\fancyfoot[R]{\tikz[baseline=(p.base)]\node[fill=emsigreen!12,text=emsidark,rounded corners=1.8mm,inner xsep=2.6mm,inner ysep=1.1mm,font=\small\bfseries](p){\thepage};}
+
+\DeclareCaptionLabelSeparator{point}{\enskip·\enskip}
+\captionsetup{font=small,labelfont={bf,color=emsidark},textfont={color=muted},labelsep=point,justification=centering,skip=6pt}
+\captionsetup[sub]{font=footnotesize,skip=4pt}
+
+% ============================================================== composants « arrondis »
+\newcommand{\code}[1]{{\ttfamily\color{emsidark}#1}}
+\newcommand{\chip}[2][emsigreen]{\tikz[baseline=(c.base)]\node[fill=white,draw=#1!40,rounded corners=2mm,inner xsep=1.7mm,inner ysep=0.9mm,font=\scriptsize\color{#1!80!black}](c){#2};}
+\newcommand{\thead}[1]{\textbf{\color{emsidark}#1}}
+\newcommand{\headrow}{\rowcolor{emsigreen!9}}
+
+\newtcolorbox{callout}[3][]{enhanced,arc=3.5mm,boxrule=0pt,colback=#2!8,left=14mm,right=4.5mm,top=3mm,bottom=3mm,
+  before skip=0.8em,after skip=0.8em,
+  overlay={\node[circle,fill=#2,text=white,minimum size=8mm,font=\small] at ([xshift=7.2mm,yshift=-7.5mm]frame.north west) {#3};},#1}
+
+\newtcolorbox{tablecard}[1][]{enhanced,arc=3.5mm,boxrule=0.5pt,colframe=line,colback=white,left=2mm,right=2mm,top=1.3mm,bottom=1.3mm,
+  before skip=0.5em,after skip=0.7em,fontupper=\small,before upper={\renewcommand{\arraystretch}{1.3}},#1}
+
+\newcommand{\statcard}[3]{\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,halign=left,left=3.5mm,right=3mm,top=3mm,bottom=3mm]
+  {\color{emsigreen}\large #1}\par\vspace{1.2mm}{\fontsize{18}{21}\selectfont\bfseries\color{ink}#2}\par\vspace{0.8mm}{\footnotesize\color{muted}#3}\end{tcolorbox}}
+
+\newcommand{\partcard}[2]{\begin{tcolorbox}[enhanced,arc=5mm,boxrule=0pt,colback=emsigreen!8,left=6mm,right=6mm,top=4mm,bottom=4mm,after skip=1em,
+  underlay={\begin{tcbclipinterior}\fill[emsigreen!10] ([xshift=-1.4cm,yshift=1.2cm]interior.north east) circle (2.8cm);\fill[emsigreen!14] ([xshift=-0.4cm,yshift=-0.9cm]interior.north east) circle (1.1cm);\end{tcbclipinterior}}]
+  \begin{minipage}[t]{0.6\linewidth}{\small\bfseries\color{emsidark}\faBullseye\enspace OBJECTIF}\par\vspace{1mm}#1\end{minipage}\hfill
+  \begin{minipage}[t]{0.35\linewidth}{\small\bfseries\color{emsidark}\faTags\enspace NOTIONS ÉVALUÉES}\par\vspace{1.5mm}#2\end{minipage}\end{tcolorbox}}
+
+% captures d'écran : coins arrondis, liseré et ombre douce
+\newsavebox{\shotbox}
+\newcommand{\shot}[2][\linewidth]{\sbox{\shotbox}{\includegraphics[width=#1]{#2}}%
+  \begin{tikzpicture}
+    \path[blur shadow={shadow blur steps=10,shadow xshift=0.3mm,shadow yshift=-0.6mm,shadow opacity=25},rounded corners=2.6mm] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+    \begin{scope}\clip[rounded corners=2.6mm] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+      \node[anchor=south west,inner sep=0pt] at (0,0) {\usebox{\shotbox}};\end{scope}
+    \draw[rounded corners=2.6mm,black!13,line width=0.5pt] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+  \end{tikzpicture}}
+\newcommand{\capture}[4][\linewidth]{\begin{figure}[htbp]\centering\shot[#1]{#2}\caption{#3}\label{#4}\end{figure}}
+
+% listings : code Python clair, terminal sombre
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,upquote=true,tabsize=4}
+\lstdefinestyle{py}{style=base,language=Python,keywordstyle=\color{emsidark}\bfseries,commentstyle=\color{muted}\itshape,stringstyle=\color{emsiorange!90!black},morekeywords={True,False,None}}
+\lstdefinestyle{plain}{style=base,keywordstyle=\color{emsidark}\bfseries,commentstyle=\color{muted}\itshape}
+\lstdefinestyle{term}{style=base,basicstyle=\ttfamily\scriptsize\color{white!90!black}}
+\tcbset{termwin/.style={enhanced,listing only,arc=3mm,boxrule=0pt,colback=termbg,left=3.5mm,right=3mm,top=8mm,bottom=2.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=term},
+  overlay={\fill[emsiorange] ([xshift=5mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \fill[yellow!75!orange] ([xshift=9.3mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \fill[emsigreen] ([xshift=13.6mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \node[anchor=west,font=\scriptsize\ttfamily,text=white!55!black] at ([xshift=18mm,yshift=-4mm]frame.north west) {\tcbtermtitle};}}}
+\newcommand{\tcbtermtitle}{}
+\newtcblisting{pycode}[1][]{enhanced,listing only,arc=3mm,boxrule=0pt,colback=soft,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=py},#1}
+\newtcblisting{confcode}[1][]{enhanced,listing only,arc=3mm,boxrule=0pt,colback=soft,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=plain},#1}
+\newtcblisting{terminal}[2][]{termwin,code={\renewcommand{\tcbtermtitle}{#2}},#1}
+\newtcbinputlisting{\terminalfile}[3][]{termwin,listing file={#3},code={\renewcommand{\tcbtermtitle}{#2}},#1}
+
+% styles TikZ : schémas et graphiques
+\tikzset{
+  box/.style={rounded corners=2.6mm,draw=#1!50,fill=#1!8,line width=0.6pt,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm,text=ink},
+  box/.default=emsigreen,
+  filled/.style={rounded corners=2.6mm,fill=#1,text=white,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm},
+  filled/.default=emsigreen,
+  arr/.style={-{Stealth[length=2.4mm,width=1.8mm]},line width=0.7pt,draw=emsigray!75},
+  futur/.style={arr,dashed,draw=emsigray!45},
+  zone/.style={rounded corners=4mm,draw=#1!30,fill=#1!3,line width=0.6pt},
+  zone/.default=emsigray,
+  lbl/.style={font=\scriptsize,text=muted,inner sep=1.2pt},
+  stepn/.style={circle,fill=emsiorange,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=4.6mm},
+  part/.style={rounded corners=1.4mm,fill=#1!14,draw=#1!45,line width=0.5pt,minimum width=1.75cm,minimum height=0.52cm,font=\scriptsize},
+  part/.default=emsigreen,
+  vol/.style={cylinder,shape border rotate=90,aspect=0.22,draw=emsigray!50,fill=emsigray!8,minimum width=1.9cm,minimum height=0.95cm,align=center,font=\scriptsize},
+  chartbar/.style={fill=emsigreen},
+  chartgrid/.style={draw=black!10,line width=0.4pt},
+  chartaxis/.style={draw=black!30,line width=0.5pt},
+  charttick/.style={font=\scriptsize,text=muted},
+  chartlabel/.style={font=\footnotesize,text=ink},
+  chartvalue/.style={font=\scriptsize,text=ink},
+}
+
+% ==============================================================================================
+\begin{document}
+
+% ============================================================== PAGE DE GARDE
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % formes arrondies décoratives
+  \fill[emsigreen!7] ([xshift=-2.2cm,yshift=2.4cm]current page.north east) circle (7.4cm);
+  \fill[emsigreen!13] ([xshift=-0.6cm,yshift=0.9cm]current page.north east) circle (3.4cm);
+  \fill[emsigray!6] ([xshift=1.8cm,yshift=-1.4cm]current page.south west) circle (5.6cm);
+  \fill[emsigreen!10] ([xshift=-1.6cm,yshift=1.9cm]current page.south east) circle (2.6cm);
+  \fill[emsiorange] ([xshift=-5.05cm,yshift=-8.3cm]current page.north east) circle (0.16cm);
+  % logo officiel EMSI
+  \node[anchor=north west] at ([xshift=1.9cm,yshift=-1.7cm]current page.north west) {\includegraphics[width=8.4cm]{emsi-logo.png}};
+  % pastille de l'année universitaire
+  \node[anchor=north east,fill=white,draw=emsigreen!40,rounded corners=3.2mm,inner xsep=3.4mm,inner ysep=2mm,font=\small\bfseries\color{emsidark}]
+    at ([xshift=-1.9cm,yshift=-2.1cm]current page.north east) {\faCalendar\enspace Année universitaire \annee};
+  % bloc titre
+  \node[anchor=north west,text width=16.4cm,align=left] at ([xshift=1.95cm,yshift=-6.7cm]current page.north west) {%
+    {\small\bfseries\color{emsigreen}\addfontfeature{LetterSpace=12}\MakeUppercase{\cours}}\par\vspace{4mm}
+    {\fontsize{29}{34}\selectfont\bfseries\color{ink}Plateforme Big Data pour\\un portefeuille mobile}\par\vspace{4mm}
+    {\Large\color{emsigray}SahlPay.ma — suivi des paiements en temps réel\\et détection de fraude}\par\vspace{7mm}
+    \tikz\node[fill=emsigreen,text=white,rounded corners=3.5mm,inner xsep=4mm,inner ysep=2.4mm,font=\normalsize\bfseries]{\faFile\enspace Rapport du Jalon 1 — Parties 1, 2 et 3};\par\vspace{5mm}
+    \chip{\faBolt\ Apache Spark 3.5}\ \chip{\faStream\ Apache Kafka}\ \chip{\faDatabase\ MinIO (S3)}\ \chip{\faDocker\ Docker Compose}\ \chip{\faPython\ PySpark}};
+  % mini-schéma de la chaîne
+  \begin{scope}[shift={([xshift=2.6cm,yshift=-17.4cm]current page.north west)}]
+    \foreach \i/\ic/\t/\bg/\fg in {0/\faMobile/Paiements/white/emsigreen,1/\faStream/Kafka/white/emsigreen,2/\faBolt/Spark/emsigreen/white,3/\faDatabase/Data lake/white/emsigreen,4/\faChartBar/Indicateurs/white/emsigreen}{
+      \node[circle,fill=\bg,draw=emsigreen!45,line width=0.8pt,minimum size=1.35cm,text=\fg,font=\Large] (c\i) at (\i*3.55,0) {\ic};
+      \node[font=\scriptsize,text=muted,below=1.5mm of c\i] {\t};}
+    \foreach \i/\j in {0/1,1/2,2/3,3/4}{\draw[arr,draw=emsigreen!55] (c\i) -- (c\j);}
+  \end{scope}
+  % cartes d'informations
+  \node[anchor=south west,inner sep=0pt] at ([xshift=1.95cm,yshift=2.2cm]current page.south west) {%
+    \begin{tcbraster}[raster columns=3,raster equal height,raster column skip=4mm,raster width=17.1cm]
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faUsers\enspace RÉALISÉ PAR}\par\vspace{2mm}
+        {\large\bfseries \etudiantA}\par\vspace{0.5mm}{\large\bfseries \etudiantB}\end{tcolorbox}
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faChalkboardTeacher\enspace ENCADRÉ PAR}\par\vspace{2mm}
+        {\large\bfseries \professeur}\par\vspace{0.5mm}{\small\color{muted}\cours}\end{tcolorbox}
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faGraduationCap\enspace CLASSE}\par\vspace{2mm}
+        {\large\bfseries \classe}\par\vspace{0.5mm}{\small\color{muted}Rendu le \daterendu}\end{tcolorbox}
+    \end{tcbraster}};
+  \node[anchor=south west,font=\scriptsize\color{muted}] at ([xshift=1.95cm,yshift=1.1cm]current page.south west)
+    {École Marocaine des Sciences de l'Ingénieur — Membre de Honoris United Universities\quad·\quad\faGithub\ \depot};
+\end{tikzpicture}
+\end{titlepage}
+
+% ============================================================== SOMMAIRE + EN BREF
+\setcounter{page}{2}
+{\hypersetup{linkcolor=ink}\tableofcontents}
+\vspace{1.2em}
+{\large\bfseries En bref}\par\vspace{0.4em}
+\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=3mm]
+  \statcard{\faServer}{2 Workers}{Spark 3.5.10 standalone, 4 cœurs au total}
+  \statcard{\faFile}{\NbEvents}{événements analysés (\NbTx\ transactions)}
+  \statcard{\faStopwatch}{$\times$\GainDf}{DataFrame plus rapide que l'API RDD}
+  \statcard{\faCode}{$\times$\GainUdf}{\code{when/otherwise} plus rapide qu'une UDF Python}
+\end{tcbraster}
+\begin{callout}{emsigreen}{\faCheck}
+\textbf{Jalon 1 livré.} L'environnement Docker Compose (Kafka, Spark, MinIO, Jupyter) est opérationnel ; l'historique
+de \NbEvents\ événements a été analysé en RDD puis en DataFrame et en SQL avec des résultats identiques
+(\TotalEncaisseRond\ MAD encaissés, dont \PartCasa\,\% à \VilleTop) ; la couche Silver Parquet partitionnée par ville
+contient \NbClean\ événements nettoyés. Tout est reproductible depuis le dépôt Git (\code{\depot}).
+\end{callout}
+
+% ============================================================== 1. INTRODUCTION
+\section{Introduction}
+\subsection{Contexte du projet}
+SahlPay.ma est un portefeuille mobile (entreprise fictive) : ses clients paient chez des commerçants par QR code (\textbf{P2M})
+et se transfèrent de l'argent (\textbf{P2P}). L'application, une API Spring Boot adossée à PostgreSQL, produit un événement à
+chaque changement d'état d'une transaction. L'objectif est d'obtenir une \textbf{vue analytique quasi temps réel} par ville
+et par type de commerçant, sans surcharger la base transactionnelle : les événements sont publiés dans Kafka, traités par
+Spark, stockés dans un data lake MinIO (couches Bronze, Silver et Gold) puis exposés dans un tableau de bord de conformité,
+complété au Jalon 2 par une analyse de graphes (GraphX, GraphFrames).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=5mm and 4.6mm]
+  \node[box=emsigray,text width=1.85cm] (app) {\faMobile\\[0.6mm]\textbf{SahlPay}\\API · PostgreSQL};
+  \node[box,right=of app,text width=1.85cm] (prod) {\faCogs\\[0.6mm]\textbf{producer.py}\\événements JSON};
+  \node[filled,right=of prod,text width=1.85cm] (kafka) {\faStream\\[0.6mm]\textbf{Kafka}\\topic \code{\color{white}transactions}};
+  \node[filled,right=of kafka,text width=1.85cm] (spark) {\faBolt\\[0.6mm]\textbf{Spark}\\batch · streaming};
+  \node[filled,right=of spark,text width=1.95cm] (lake) {\faDatabase\\[0.6mm]\textbf{MinIO}\\Bronze · Silver · Gold};
+  \node[box=emsigray,right=of lake,text width=1.85cm] (dash) {\faChartBar\\[0.6mm]\textbf{Tableau de bord}\\conformité};
+  \node[box=emsigray,below=8mm of spark,text width=2.6cm] (graph) {\faProjectDiagram\enspace\textbf{GraphX / GraphFrames}};
+  \draw[arr] (app) -- (prod); \draw[arr] (prod) -- (kafka); \draw[arr] (kafka) -- (spark);
+  \draw[arr] (spark) -- (lake); \draw[futur] (lake) -- (dash);
+  \draw[futur] (spark) -- (graph); \draw[futur] (graph) -| (lake);
+  \draw[arr,draw=emsigreen,line width=0.9pt] (prod.north) -- ++(0,0.55) -| node[lbl,pos=0.25,above,text=emsidark]{Jalon 1 : historique JSON (mode \code{file}) $\rightarrow$ Bronze $\rightarrow$ Spark batch $\rightarrow$ Silver} (lake.north);
+\end{tikzpicture}
+\caption{Chaîne analytique cible. En vert plein : composants déployés et exploités dès le Jalon 1 ; en pointillés : Jalon 2.}
+\label{fig:chaine}
+\end{figure}
+
+\subsection{Objectifs du Jalon 1}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{1.6cm}p{4.3cm}Lp{3.1cm}@{}}
+\headrow \thead{Partie} & \thead{Thème} & \thead{Notions évaluées} & \thead{Livrable} \\
+Partie 1 & Cluster et positionnement & architecture Master/Worker, Driver/Executor, SparkContext, limites de MapReduce & \code{docker-compose.yml}, notebook 01 \\ \hline
+Partie 2 & SparkCore et RDD & création de RDD, \code{map}, \code{filter}, \code{reduceByKey}, actions, lineage, DAG & notebook 02 \\ \hline
+Partie 3 & Spark SQL et DataFrames & DataFrame vs RDD, jointures, UDF, JSON/Parquet, \code{explain}, Catalyst, Spark UI & notebook 03, couche Silver \\
+\end{tabularx}
+\end{tablecard}
+
+\subsection{Organisation du dépôt}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{5.3cm}L@{}}
+\headrow \thead{Chemin} & \thead{Contenu} \\
+\faFileCode\enspace\code{docker-compose.yml} & Kafka (KRaft), Spark Master + 2 Workers, MinIO, Jupyter, History Server \\ \hline
+\faCubes\enspace\code{docker/spark/Dockerfile} & image commune driver / executors (Spark 3.5.10 + connecteurs S3A, Kafka, Delta) \\ \hline
+\faCogs\enspace\code{conf/spark-defaults.conf} & configuration Spark partagée (MinIO en S3A, journal d'événements) \\ \hline
+\faPython\enspace\code{producer.py} & générateur d'événements (mode \code{file} ou \code{kafka}) \\ \hline
+\faFolderOpen\enspace\code{notebooks/} & Partie 1 (cluster), Partie 2 (RDD), Partie 3 (Spark SQL) — exécutés, avec leurs sorties \\ \hline
+\faTable\enspace\code{results/}, \code{rapport/} & mesures brutes, captures d'écran, ce rapport (sources LaTeX) \\
+\end{tabularx}
+\end{tablecard}
+
+% ============================================================== 2. ARCHITECTURE
+\section{Architecture et environnement}
+\subsection{Vue d'ensemble du déploiement}
+Toute la plateforme tourne sur le poste de développement avec Docker Compose. Chaque composant est un conteneur du
+réseau \code{sahlpay\_default} ; les services s'adressent les uns aux autres par leur nom (\code{spark-master},
+\code{kafka}, \code{minio}).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % hôte
+  \node[box=emsigray,minimum width=16.6cm,minimum height=0.95cm,font=\footnotesize] (host) at (8.3,0)
+    {\faDesktop\enspace\textbf{Poste Windows (hôte)}\enspace —\enspace \code{producer.py}\enspace·\enspace navigateur : Spark UI :8090, JupyterLab :8888, MinIO :9001, History :18080};
+  % zone Docker (titre en bas pour laisser le haut aux flux)
+  \node[zone=emsigreen,minimum width=16.6cm,minimum height=9.0cm,anchor=north] (dz) at (8.3,-0.8) {};
+  \node[anchor=south west,font=\scriptsize\bfseries,text=emsidark] at ([xshift=3mm,yshift=2mm]dz.south west) {\faDocker\enspace Docker Compose · projet \code{sahlpay} · réseau \code{sahlpay\_default}};
+  % colonne A : driver, journal d'événements, history server
+  \node[filled,text width=3.4cm] (jup) at (2.15,-2.7) {\faPython\enspace\textbf{jupyter}\\\textbf{Driver PySpark}\\JupyterLab :8888\\Spark UI :4040};
+  \node[vol] (ev) at (2.15,-5.05) {spark-events};
+  \node[box,text width=3.4cm] (hist) at (2.15,-7.3) {\faHistory\enspace\textbf{spark-history}\\DAG des applications\\UI :18080};
+  % colonne B : master + 2 workers
+  \node[box,text width=3.9cm] (mas) at (8.15,-2.7) {\faServer\enspace\textbf{spark-master}\\Cluster Manager\\standalone\\\code{spark://spark-master:7077}};
+  \foreach \w/\x/\n in {w1/6.3/1,w2/10.0/2}{
+    \node[box=emsigray,minimum width=3.4cm,minimum height=2.75cm] (\w) at (\x,-6.6) {};
+    \node[font=\scriptsize,anchor=north,align=center] at ([yshift=-1.3mm]\w.north) {\faServer\ \textbf{spark-worker-\n}\\2 cœurs · 1 Go};
+    \node[filled,text width=2.45cm,font=\scriptsize] at ([yshift=-4.6mm]\w.center) {\textbf{Executor}\\tâches · cache\\shuffle};}
+  % colonne C : kafka, minio
+  \node[box,text width=3.3cm] (kaf) at (14.35,-2.7) {\faStream\enspace\textbf{kafka} (KRaft)\\topic \code{transactions}\\3 partitions\\:9092 (hôte)\\:29092 (réseau)};
+  \node[font=\scriptsize,text=muted] at (14.35,-4.15) {\code{kafka-init} : crée le topic};
+  \node[box,text width=3.3cm] (min) at (14.35,-6.6) {\faDatabase\enspace\textbf{minio}\\bucket \code{lake} (S3)\\API :9000\\console :9001};
+  \node[font=\scriptsize,text=muted] at (14.35,-7.95) {\code{minio-init} : crée le bucket};
+  \node[vol,minimum height=0.8cm] (mv) at (14.35,-8.85) {minio-data};
+  % flux
+  \draw[arr] (jup) -- node[lbl,above]{enregistrement} node[lbl,below]{:7077} (mas);
+  \draw[arr] (mas.south) -- ++(0,-0.62) -| (w1.north);
+  \draw[arr] (mas.south) -- ++(0,-0.62) -| node[lbl,pos=0.25,below]{lance les executors} (w2.north);
+  \draw[arr,{Stealth[length=2.4mm,width=1.8mm]}-{Stealth[length=2.4mm,width=1.8mm]}] ([yshift=-4mm]jup.east) -| node[lbl,pos=0.86,right,align=left]{tâches /\\résultats} ([xshift=-1.05cm]w1.north);
+  \draw[arr] (w2.east) -- node[lbl,above]{S3A} (min.west |- w2.east);
+  \draw[arr] (jup.south) -- node[lbl,right]{journal} (ev.north);
+  \draw[arr] (hist.north) -- node[lbl,right]{lecture} (ev.south);
+  \draw[arr] ([xshift=-4mm]jup.north) -- ++(0,0.4) -| node[lbl,pos=0.25,above]{client Kafka :29092 (vérification du topic, flux au Jalon 2)} ([xshift=-6mm]kaf.north);
+  \draw[arr] ([xshift=8mm]host.south -| kaf.north) -- node[lbl,right]{:9092} ([xshift=8mm]kaf.north);
+\end{tikzpicture}
+\caption{Architecture déployée avec Docker Compose (les volumes \code{kafka-data} et \code{spark-events} persistent eux aussi les données).}
+\label{fig:archi}
+\end{figure}
+
+\subsection{Services, images et versions}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{5.2cm}Lp{2.6cm}@{}}
+\headrow \thead{Service} & \thead{Image} & \thead{Rôle} & \thead{Accès (hôte)} \\
+\code{kafka} & \code{apache/kafka:3.9.2} & bus de messages en mode KRaft (sans ZooKeeper) & \code{localhost:9092} \\ \hline
+\code{spark-master} & \code{sahlpay/spark:3.5.10} & Cluster Manager standalone & UI 8080 (\textbf{8090} chez nous) \\ \hline
+\code{spark-worker-1/2} & \code{sahlpay/spark:3.5.10} & 2 cœurs et 1 Go chacun ; hébergent les executors & UI 8081, 8082 \\ \hline
+\code{minio} & \code{pgsty/minio:RELEASE.2026-08-04} & stockage objet S3, bucket \code{lake} & 9000, 9001 \\ \hline
+\code{jupyter} & \code{sahlpay/spark:3.5.10} & JupyterLab + driver PySpark & 8888, 4040 \\ \hline
+\code{spark-history} & \code{sahlpay/spark:3.5.10} & DAG et stages des applications terminées & 18080 \\
+\end{tabularx}
+\end{tablecard}
+
+\subsection{Choix techniques}
+\begin{callout}{emsigreen}{\faCubes}
+\textbf{Une image unique pour le driver et les executors.} L'image \code{sahlpay/spark:3.5.10} est construite à partir de
+\code{apache/spark:3.5.10} (Scala 2.12, Java 17, Python 3.10). Driver et executors ont ainsi exactement les mêmes versions
+de Spark et de Python (sinon PySpark refuse d'exécuter les tâches). Les connecteurs sont intégrés à l'image :
+\code{hadoop-aws 3.3.4} et \code{aws-java-sdk-bundle} (S3A vers MinIO), \code{spark-sql-kafka} et Delta Lake 3.2.1 pour le Jalon 2.
+\end{callout}
+\begin{callout}{emsiorange}{\faExclamationTriangle}
+\textbf{MinIO.} L'image officielle \code{minio/minio} n'est plus distribuée (retirée de Docker Hub et de quay.io) : nous utilisons
+la build communautaire \code{pgsty/minio}, qui embarque le même serveur MinIO (sa console web s'intitule « Silo »).
+Les images Bitnami n'étant plus maintenues non plus, Spark et Kafka utilisent les images Apache officielles.
+\end{callout}
+\begin{callout}{emsigray}{\faCheckCircle}
+\textbf{Configuration et sécurité.} La configuration Spark est centralisée dans \code{conf/spark-defaults.conf}, monté dans tous
+les conteneurs. Tous les ports sont publiés sur \code{127.0.0.1} uniquement. Sur notre poste, le port 8080 était déjà pris par un
+service Windows : l'UI du Master est publiée sur le port 8090 (variable \code{SPARK\_MASTER\_UI\_PORT} du fichier \code{.env}).
+\end{callout}
+\begin{confcode}[title={\scriptsize\ttfamily conf/spark-defaults.conf (extrait)},colbacktitle=soft,coltitle=muted,fonttitle=\scriptsize,toptitle=1mm,bottomtitle=0mm]
+spark.master                                spark://spark-master:7077
+spark.executor.memory                       768m
+spark.sql.shuffle.partitions                8
+spark.eventLog.enabled                      true
+spark.eventLog.dir                          file:///opt/spark-events
+spark.hadoop.fs.s3a.endpoint                http://minio:9000
+spark.hadoop.fs.s3a.path.style.access       true
+spark.hadoop.fs.s3a.aws.credentials.provider org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+\end{confcode}
+
+\capture[0.98\linewidth]{jupyter_lab_p1.png}{JupyterLab (conteneur \code{jupyter}) : le notebook de la Partie 1 et l'arborescence du dépôt monté dans \code{/opt/workspace}.}{fig:jupyterlab}
+
+% ============================================================== 3. DONNÉES
+\section{Données}
+\subsection{Événements de transactions}
+Chaque changement d'état d'une transaction produit un événement JSON. Le flux comporte \NbEvents\ événements pour
+\NbTx\ transactions, du 1\textsuperscript{er} au 16 novembre 2026.
+
+\begin{minipage}[t]{0.43\linewidth}\vspace{0pt}
+\begin{pycode}[listing options={style=plain}]
+{
+  "tx_id": "TX-00000001",
+  "type": "P2M",
+  "payer_wallet": "W-14502",
+  "payee_id": "M-282",
+  "device_id": "D-0b7ca0",
+  "city": "Rabat",
+  "channel": "USSD",
+  "status": "COMPLETED",
+  "amount_mad": 41.39,
+  "event_time": "2026-11-01T00:07:43Z"
+}
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\linewidth}\vspace{0pt}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}L@{}}
+\headrow \thead{Champ} & \thead{Signification} \\
+\code{tx\_id} & identifiant de la transaction \\ \hline
+\code{type} & \code{P2M} (commerçant) ou \code{P2P} (particulier) \\ \hline
+\code{payee\_id} & \code{M-…} (commerçant) ou \code{W-…} (portefeuille) \\ \hline
+\code{device\_id} & appareil utilisé (analyse de graphes) \\ \hline
+\code{channel} & \code{APP}, \code{QR} ou \code{USSD} \\ \hline
+\code{status} & état publié par l'événement \\ \hline
+\code{event\_time} & horodatage de l'événement (UTC) \\
+\end{tabularx}
+\end{tablecard}
+\end{minipage}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=4mm and 11mm]
+  \node[box=emsigray,minimum width=2.4cm] (i) {\textbf{INITIATED}\\\scriptsize\StInit};
+  \node[box,right=of i,minimum width=2.4cm] (a) {\textbf{AUTHORIZED}\\\scriptsize\StAuth};
+  \node[filled,right=of a,minimum width=2.4cm] (c) {\textbf{COMPLETED}\\\scriptsize\StComp};
+  \node[box=emsiorange,right=27mm of c,minimum width=2.4cm] (v) {\textbf{REVERSED}\\\scriptsize\StRev};
+  \node[box=emsiorange,below=7mm of a,minimum width=2.4cm] (r) {\textbf{REJECTED}\\\scriptsize\StRej};
+  \draw[arr] (i) -- (a); \draw[arr] (a) -- (c); \draw[arr] (c) -- node[lbl,above]{remboursement} (v);
+  \draw[arr] (i) |- node[lbl,pos=0.75,below]{refus immédiat} (r); \draw[arr] (a) -- node[lbl,right]{refus après autorisation} (r);
+\end{tikzpicture}
+\caption{Cycle de vie d'une transaction et nombre d'événements de chaque statut dans l'historique.}
+\label{fig:etats}
+\end{figure}
+
+\subsection{Le générateur \code{producer.py}}
+Le générateur respecte la description du sujet : un événement par changement d'état, des montants réalistes par catégorie,
+et des \textbf{cas réels volontairement injectés}. Il fonctionne en mode \code{file} (historique) ou \code{kafka} (flux continu,
+clé de message = \code{tx\_id}) ; le tirage est déterministe (\code{--seed 42}).
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=3mm]
+  \statcard{\faClock}{\PctLate\,\%}{événements en retard (jusqu'à 15 min, téléphone hors réseau) : \NbLate}
+  \statcard{\faCopy}{\PctDup\,\%}{doublons (même \code{tx\_id} et même \code{status}) : \NbDup}
+  \statcard{\faUserSecret}{\NbScen}{transactions de fraude injectées, décrites dans \code{injected\_scenarios.json}}
+\end{tcbraster}
+Les scénarios de fraude (vérité terrain pour la Partie 6) : \ScenShared\ transactions via \NbSharedDevices\ appareils partagés
+par de nombreux comptes, \ScenRing\ transferts circulaires A $\rightarrow$ B $\rightarrow$ C $\rightarrow$ A (\NbRings\ cycles) et \ScenCollector\
+petits virements vers \NbCollectors\ comptes collecteurs. Le référentiel \code{merchants.json} compte 300 commerçants
+(10 villes, 8 catégories : épicerie, restauration, carburant, télécom, habillement, pharmacie, e-commerce, transport).
+
+\subsection{Organisation du data lake}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=10mm]
+  \node[box=bronze,text width=4.3cm,minimum height=2.4cm] (b) {\textbf{\color{bronze!80!black}BRONZE} — données brutes\\[1mm]\code{bronze/history/} : JSON (11\,Mio)\\\code{bronze/merchants/} : 300 commerçants};
+  \node[box=silver,text width=4.3cm,minimum height=2.4cm,right=of b] (s) {\textbf{\color{silver!80!black}SILVER} — nettoyé, enrichi\\[1mm]Parquet Snappy, partitionné par \code{city}\\\NbClean\ événements (Partie 3)};
+  \node[box=gold,text width=4.3cm,minimum height=2.4cm,right=of s,dashed] (g) {\textbf{\color{gold!80!black}GOLD} — indicateurs\\[1mm]Delta Lake : KPI par ville\\sur 10 minutes (Jalon 2)};
+  \draw[arr] (b) -- node[lbl,above]{Spark} (s); \draw[futur] (s) -- node[lbl,above]{Spark} (g);
+\end{tikzpicture}
+\caption{Les trois couches du bucket \code{lake} (architecture médaillon).}
+\label{fig:lake}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{minio_buckets_admin.png}\caption{Bucket \code{lake} : 12,2 Mio, 13 objets.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{minio_bronze_history.png}\caption{Couche Bronze : \code{transactions\_history.jsonl}.}\end{subfigure}
+\caption{Console MinIO après le chargement de la couche Bronze et l'écriture de la couche Silver.}
+\label{fig:minio-bronze}
+\end{figure}
+
+% ============================================================== 4. PARTIE 1
+\section{Partie 1 — Mise en place du cluster}
+\partcard{Déployer l'environnement avec Docker Compose (Kafka, Spark Master + 2 Workers, MinIO, Jupyter), créer le bucket
+\code{lake} et le topic \code{transactions} à 3 partitions, connecter une SparkSession au Master et justifier le choix de Spark.}
+{\chip{Master / Worker}\ \chip{Driver / Executor}\par\vspace{1mm}\chip{SparkContext}\ \chip{limites de MapReduce}}
+
+\subsection{Déploiement et initialisation}
+Deux services éphémères préparent la plateforme au démarrage : \code{kafka-init} crée le topic et \code{minio-init} crée le bucket.
+\begin{terminal}{PowerShell — démarrage}
+> docker compose up -d --build
+> docker compose ps
+\end{terminal}
+\vspace{-0.6em}
+\terminalfile{sortie de docker compose ps}{generated/docker_ps.txt}
+\terminalfile{kafka-topics.sh --describe --topic transactions}{generated/kafka_describe.txt}
+
+\subsection{SparkSession connectée au Master}
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\begin{pycode}
+spark = (
+    SparkSession.builder
+    .appName("SahlPay-P1-Cluster")
+    .master("spark://spark-master:7077")
+    .config("spark.driver.host", "jupyter")
+    .config("spark.driver.bindAddress", "0.0.0.0")
+    .getOrCreate()
+)
+sc = spark.sparkContext
+print(spark.version, sc.master,
+      sc.appName, sc.defaultParallelism)
+\end{pycode}
+\begin{terminal}{sortie}
+Version de Spark   : 3.5.10
+Master             : spark://spark-master:7077
+appName            : SahlPay-P1-Cluster
+defaultParallelism : 4 cœurs disponibles
+\end{terminal}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\shot{nb1_session_executors.png}
+\captionof{figure}{Notebook 01 : SparkSession et executors (un par Worker, 2 cœurs chacun).}\label{fig:nb1}
+\end{minipage}
+
+\capture{p1_spark_master_ui.png}{UI du Spark Master : \textbf{2 Workers ALIVE} (4 cœurs, 2 Go), une application en cours et les applications des Parties 1 à 3 terminées.}{fig:master}
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{nb1_distribution_minio_kafka.png}\caption{Tâches réparties 4/4 entre les Workers, bucket \code{lake} lu en S3A, topic à 3 partitions.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{spark_worker1_ui.png}\caption{UI de \code{spark-worker-1} : un executor par application.}\end{subfigure}
+\caption{Vérifications depuis le notebook et depuis l'UI d'un Worker.}
+\label{fig:verifs}
+\end{figure}
+
+\subsection{Rôles des composants dans notre déploiement}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[filled,text width=3.6cm,minimum height=2.7cm] (drv) at (0,0) {\faPython\enspace\textbf{Driver}\\[1mm]\scriptsize conteneur \code{\color{white}jupyter}\\SparkSession\\SparkContext\\DAGScheduler, TaskScheduler};
+  \node[box,text width=3.5cm,minimum height=1.6cm] (cm) at (6.3,1.55) {\faServer\enspace\textbf{Cluster Manager}\\\scriptsize Spark Master standalone};
+  \node[box=emsigray,minimum width=3.9cm,minimum height=1.95cm] (w1) at (12.3,1.25) {};
+  \node[font=\scriptsize\bfseries,anchor=north] at ([yshift=-1mm]w1.north) {spark-worker-1};
+  \node[filled,text width=3.0cm,font=\scriptsize] (x1) at ([yshift=-2.3mm]w1.center) {\textbf{Executor} — 2 cœurs\\tâche · tâche · cache};
+  \node[box=emsigray,minimum width=3.9cm,minimum height=1.95cm] (w2) at (12.3,-1.25) {};
+  \node[font=\scriptsize\bfseries,anchor=north] at ([yshift=-1mm]w2.north) {spark-worker-2};
+  \node[filled,text width=3.0cm,font=\scriptsize] (x2) at ([yshift=-2.3mm]w2.center) {\textbf{Executor} — 2 cœurs\\tâche · tâche · cache};
+  \draw[arr] (drv.north east) -- node[stepn,pos=0.5]{1} (cm.west);
+  \draw[arr] (cm.east) -- node[stepn]{2} (w1.west |- cm.east);
+  \draw[arr] (cm.south east) to[out=-30,in=180] (w2.west);
+  \draw[arr] ([yshift=-3mm]drv.east) -- node[stepn,pos=0.42]{3} ([yshift=1mm]w2.west);
+  \draw[arr] ([yshift=-5mm]w2.west) to[out=190,in=-20] node[stepn,pos=0.5]{4} ([yshift=-9mm]drv.east);
+  \node[lbl,align=left,anchor=north west,text width=15.6cm] at (-1.9,-2.65)
+   {\textcolor{emsiorange}{\textbf{1}} le SparkContext s'enregistre et demande des ressources\quad
+    \textcolor{emsiorange}{\textbf{2}} le Master fait lancer un executor par Worker\quad
+    \textcolor{emsiorange}{\textbf{3}} le driver envoie les tâches (une par partition)\quad
+    \textcolor{emsiorange}{\textbf{4}} les executors renvoient les résultats des actions};
+\end{tikzpicture}
+\caption{Interactions entre le driver, le Cluster Manager et les executors.}
+\label{fig:roles}
+\end{figure}
+
+\begin{tcbraster}[raster columns=2,raster equal height,raster column skip=3.5mm,raster row skip=3.5mm]
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,title={\faPython\enspace Driver},coltitle=emsidark,colbacktitle=soft,fonttitle=\bfseries,toptitle=2mm,bottomtitle=-1mm]
+Processus Python + JVM du conteneur \code{jupyter} (notre notebook). Il exécute le programme, traduit les transformations en
+DAG, découpe ce DAG en \emph{stages} aux frontières de shuffle puis en tâches, les planifie et récupère les résultats des actions.
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,title={\faServer\enspace Cluster Manager},coltitle=emsidark,colbacktitle=soft,fonttitle=\bfseries,toptitle=2mm,bottomtitle=-1mm]
+Le Spark Master \emph{standalone}. Les Workers s'y enregistrent avec leurs ressources ; il demande aux Workers de lancer les
+executors d'une application (ici 768 Mo et tous les cœurs libres). Il ne traite aucune donnée.
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,title={\faMicrochip\enspace Executors},coltitle=emsidark,colbacktitle=soft,fonttitle=\bfseries,toptitle=2mm,bottomtitle=-1mm]
+Une JVM par Worker et par application : 2 $\times$ 2 cœurs, soit 4 tâches en parallèle, d'où \code{defaultParallelism = 4}.
+Ils exécutent les tâches, lancent les processus Python des fonctions PySpark, gardent le cache et gèrent les fichiers de shuffle.
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,title={\faPlug\enspace SparkContext},coltitle=emsidark,colbacktitle=soft,fonttitle=\bfseries,toptitle=2mm,bottomtitle=-1mm]
+Créé dans le driver par la SparkSession : connexion au cluster (enregistrement, obtention des executors), création des RDD,
+variables broadcast et accumulateurs, configuration (accès S3A à MinIO). \code{spark.stop()} libère les executors.
+\end{tcolorbox}
+\end{tcbraster}
+
+\subsection{Deux limites de MapReduce corrigées par Spark}
+\begin{tcbraster}[raster columns=2,raster equal height,raster column skip=3.5mm]
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=4mm,right=4mm,top=3.5mm,bottom=3.5mm]
+{\large\color{emsigreen}\faHdd}\enspace\textbf{1. Écriture sur disque entre chaque étape}\par\vspace{1mm}
+Un job MapReduce se limite à une phase \emph{map} et une phase \emph{reduce} ; chaque étape supplémentaire est un nouveau job qui
+relit et réécrit HDFS. Notre traitement (lecture JSON, filtre, agrégats, jointure, écriture Parquet) exigerait une chaîne de jobs.
+Spark compile toute la chaîne en un DAG, enchaîne en mémoire les transformations d'un même stage et peut mettre un jeu de
+données en cache : en Partie 2, le cache accélère l'agrégation de $\times$\GainCache, et le gain sera bien plus fort pour les
+algorithmes itératifs de la Partie 6 (PageRank).
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=4mm,right=4mm,top=3.5mm,bottom=3.5mm]
+{\large\color{emsigreen}\faStopwatch}\enspace\textbf{2. Traitement par lots uniquement}\par\vspace{1mm}
+MapReduce traite un jeu de données fini et relance des JVM à chaque job : impossible de produire des indicateurs en quasi
+temps réel. SahlPay veut des KPI par ville sur des fenêtres de 10 minutes alimentées par Kafka ; Spark Structured Streaming les
+calcule en micro-batchs avec le même moteur et la même API DataFrame que le batch (Parties 4 et 5). Spark offre aussi un
+modèle riche (jointures, SQL, fenêtres, graphes) là où MapReduce impose de tout exprimer en \emph{map} et \emph{reduce}.
+\end{tcolorbox}
+\end{tcbraster}
+
+% ============================================================== 5. PARTIE 2
+\section{Partie 2 — Traitement batch avec les RDD}
+\partcard{Manipuler l'API bas niveau sur l'historique de \NbEvents\ événements copié dans \code{lake/bronze/history/} :
+filtrer, agréger par clé, extraire un top 5, puis analyser le lineage, le DAG et le shuffle.}
+{\chip{map / filter}\ \chip{reduceByKey}\par\vspace{1mm}\chip{actions}\ \chip{lineage}\ \chip{DAG}}
+
+\subsection{Chaîne de traitement}
+\begin{pycode}
+lignes = sc.textFile("s3a://lake/bronze/history/transactions_history.jsonl", minPartitions=4)
+events = lignes.map(json.loads)                                    # transformation (lazy)
+completed = events.filter(lambda e: e["status"] == "COMPLETED")     # transformation étroite
+montant_par_ville = (completed.map(lambda e: (e["city"], e["amount_mad"]))
+                              .reduceByKey(add))                    # transformation large : shuffle
+somme_nb = (completed.map(lambda e: (e["city"], (e["amount_mad"], 1)))   # moyenne en un passage
+                     .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1])))
+top5 = (completed.filter(lambda e: e["type"] == "P2M").map(lambda e: (e["payee_id"], 1))
+                 .reduceByKey(add).takeOrdered(5, key=lambda kv: (-kv[1], kv[0])))   # action
+\end{pycode}
+
+\subsection{Montant total et moyen par ville}
+Sur les \NbCompleted\ événements \code{COMPLETED} (données brutes, comme demandé), le montant moyen est calculé en un seul passage
+en transportant le couple (somme, nombre) dans \code{reduceByKey} ; la variante \code{aggregateByKey} donne les mêmes valeurs.
+
+\begin{minipage}[c]{0.53\linewidth}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}lRrR@{}}
+\headrow \thead{Ville} & \thead{Total (MAD)} & \thead{Tx} & \thead{Moyenne} \\
+\input{generated/table_villes.tex}
+\end{tabularx}
+\end{tablecard}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.44\linewidth}\centering
+{\small\bfseries Montant encaissé par ville}\par{\scriptsize\color{muted}MAD, événements COMPLETED}\par\vspace{2mm}
+\resizebox{\linewidth}{!}{\input{generated/chart_villes.tex}}
+\end{minipage}
+
+\begin{callout}{emsigreen}{\faChartBar}
+\VilleTop\ concentre \PartCasa\,\% des \TotalEncaisseRond\ MAD encaissés. Le panier moyen global est de \PanierMoyen\ MAD ;
+il varie selon le mélange de catégories de chaque ville (Agadir et Tanger ont des paniers plus élevés).
+\end{callout}
+
+\subsection{Top 5 des commerçants}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{2cm}Lp{2.3cm}p{2.6cm}r@{}}
+\headrow \thead{Commerçant} & \thead{Nom} & \thead{Ville} & \thead{Catégorie} & \thead{Paiements validés} \\
+\input{generated/table_top5.tex}
+\end{tabularx}
+\end{tablecard}
+\code{takeOrdered(5, key=…)} calcule un top 5 dans chaque partition puis fusionne ces petits résultats sur le driver, sans tri
+global ; \code{sortBy} + \code{take} donne les mêmes commerçants au prix d'un shuffle supplémentaire (l'ordre des ex aequo à 59 peut
+varier). Les cinq sont à Tanger : peu de commerçants (21) pour une clientèle locale importante.
+
+\subsection{Lineage, transformations et actions}
+\terminalfile{montant\_par\_ville.toDebugString()}{generated/lineage.txt}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{5.9cm}p{3.4cm}L@{}}
+\headrow \thead{Opérations} & \thead{Nature} & \thead{Effet} \\
+\code{textFile}, \code{map}, \code{filter}, \code{mapValues} & transformations \emph{lazy} & dépendances étroites : enchaînées dans un même stage \\ \hline
+\code{reduceByKey}, \code{aggregateByKey}, \code{sortBy} & transformations \emph{lazy} & dépendances larges : shuffle et nouveau stage \\ \hline
+\code{count}, \code{take}, \code{collect}, \code{countByValue}, \code{takeOrdered} & \textbf{actions} & déclenchent un job et renvoient un résultat au driver \\
+\end{tabularx}
+\end{tablecard}
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[zone=emsigreen,minimum width=8.15cm,minimum height=4.85cm,anchor=north west] (s1) at (-1.05,1.55) {};
+  \node[anchor=north west,font=\scriptsize\bfseries,text=emsidark] at ([xshift=2.5mm,yshift=-1.8mm]s1.north west) {Stage \StageA\ — \TachesA\ tâches};
+  \node[zone=emsigray,minimum width=5.45cm,minimum height=4.85cm,anchor=north west] (s2) at (8.9,1.55) {};
+  \node[anchor=north west,font=\scriptsize\bfseries,text=emsigray] at ([xshift=2.5mm,yshift=-1.8mm]s2.north west) {Stage \StageB\ — 4 tâches};
+  \foreach \x/\t in {0/textFile,2.75/{map · filter · map},5.5/pré-agrégation,10.0/ShuffledRDD,12.75/réduction finale}{\node[font=\scriptsize\bfseries] at (\x,0.42) {\t};}
+  \foreach \i in {0,...,3}{
+    \node[part=emsigray] (a\i) at (0,-\i*0.72) {bloc \i};
+    \node[part] (b\i) at (2.75,-\i*0.72) {PythonRDD};
+    \node[part] (c\i) at (5.5,-\i*0.72) {(ville, somme)};
+    \node[part=emsigray] (d\i) at (10.0,-\i*0.72) {partition \i};
+    \node[part=emsigray] (e\i) at (12.75,-\i*0.72) {totaux};
+    \draw[arr,line width=0.5pt] (a\i) -- (b\i); \draw[arr,line width=0.5pt] (b\i) -- (c\i); \draw[arr,line width=0.5pt] (d\i) -- (e\i);}
+  \foreach \i in {0,...,3}{\foreach \j in {0,...,3}{\draw[-{Stealth[length=1.6mm]},draw=emsiorange!55,line width=0.45pt] (c\i.east) -- (d\j.west);}}
+  \node[lbl,fill=white,text=emsiorange!90!black,font=\scriptsize\bfseries] at (7.75,-2.85) {shuffle : \ShuffleBytes\ octets};
+  \node[lbl] at (2.75,-3.0) {dépendances étroites (pipeline en mémoire)};
+  \node[lbl] at (11.4,-3.0) {\code{collect()} : résultats au driver};
+\end{tikzpicture}
+\caption{DAG du job « montant total par ville » : les transformations étroites sont enchaînées dans le stage \StageA ; \code{reduceByKey} impose un shuffle et ouvre le stage \StageB.}
+\label{fig:dag-schema}
+\end{figure}
+
+\subsection{DAG, stages et shuffle dans la Spark UI}
+\capture{p2_dag_job_reduceByKey.png}{Spark UI (History Server), job \JobId : DAG à \textbf{\NbStages\ stages} et tableau des stages terminés.}{fig:dag}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}lLrrrr@{}}
+\headrow \thead{Stage} & \thead{Opération finale} & \thead{Tâches} & \thead{Entrée lue} & \thead{Shuffle écrit} & \thead{Shuffle lu} \\
+\input{generated/table_stages.tex}
+\end{tabularx}
+\end{tablecard}
+Le job compte \NbStages\ stages. \code{reduceByKey} doit réunir toutes les valeurs d'une même ville dans la même partition : c'est
+une \textbf{dépendance large}, qui impose de redistribuer les données entre executors (shuffle) et sépare les deux stages. Spark
+applique d'abord l'addition dans chaque partition (\emph{map-side combine}) : seuls \ShuffleBytes\ octets de sommes partielles
+traversent le réseau, au lieu des \NbCompleted\ événements.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{history_p2_jobs.png}\caption{Jobs de l'application RDD, nommés avec \code{setJobGroup}.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{nb2_stages.png}\caption{Stages du job lus par l'API REST de la Spark UI.}\end{subfigure}
+\caption{Jobs et stages de la Partie 2.}
+\label{fig:p2-jobs}
+\end{figure}
+
+\subsection{Tolérance aux pannes, cache et qualité des données}
+\begin{callout}{emsigreen}{\faCheckCircle}
+\textbf{Tolérance aux pannes.} Un RDD est immuable et connaît son lineage. Si un executor disparaît, Spark recalcule uniquement
+les partitions perdues en rejouant \code{textFile} $\rightarrow$ \code{map} $\rightarrow$ \code{filter} $\rightarrow$ \code{map}
+sur les blocs d'origine relus dans MinIO, sans avoir répliqué les données intermédiaires comme le fait HDFS.
+\end{callout}
+\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=3mm]
+  \statcard{\faPlay}{\TJobQ\,s}{premier passage du job (lecture MinIO incluse)}
+  \statcard{\faHdd}{\TSansCache\,s}{médiane sans cache}
+  \statcard{\faMemory}{\TAvecCache\,s}{médiane avec \code{cache()} ($\times$\GainCache)}
+  \statcard{\faCopy}{\DupCompleted}{événements COMPLETED en double (\DupCles\ clés)}
+\end{tcbraster}
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.55\linewidth}\centering\shot{nb2_cache.png}\caption{Effet de \code{cache()} sur l'agrégation.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.43\linewidth}\centering\shot{nb2_doublons.png}\caption{Contrôle des doublons (tx\_id, status).}\end{subfigure}
+\caption{Mesures et contrôle qualité : les montants bruts sont surestimés d'environ 2\,\% ; le dédoublonnage est réalisé en Partie 3.}
+\label{fig:cache}
+\end{figure}
+
+% ============================================================== 6. PARTIE 3
+\section{Partie 3 — Spark SQL et DataFrames}
+\partcard{Refaire et enrichir l'analyse avec l'API structurée : schémas explicites, SQL, jointure avec le référentiel, UDF,
+écriture Parquet partitionnée, lecture des plans de Catalyst et comparaison des API.}
+{\chip{DataFrame vs RDD}\ \chip{jointures}\ \chip{UDF}\par\vspace{1mm}\chip{Parquet}\ \chip{EXPLAIN}\ \chip{Catalyst}}
+
+\subsection{Lecture avec un schéma explicite}
+\begin{minipage}[t]{0.52\linewidth}\vspace{0pt}
+\begin{pycode}
+schema_tx = StructType([
+    StructField("tx_id", StringType()),
+    StructField("type", StringType()),
+    StructField("payee_id", StringType()),
+    StructField("city", StringType()),
+    StructField("status", StringType()),
+    StructField("amount_mad", DoubleType()),
+    StructField("event_time", TimestampType()),
+    # ... 10 champs au total
+])
+tx = spark.read.schema(schema_tx).json(HISTORY)
+merchants = spark.read.schema(schema_merchants) \
+                      .json(MERCHANTS)
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\linewidth}\vspace{0pt}
+Avec un \code{StructType} fourni, Spark ne parcourt pas les fichiers pour deviner les types (pas de job d'inférence) et les types
+sont garantis : \code{amount\_mad} en \code{double}, \code{event\_time} en \code{timestamp}. Le référentiel des commerçants
+est lu de la même façon (6 champs).
+\begin{callout}[left=12mm]{emsigreen}{\faCheck}
+DataFrame, SQL et RDD donnent \textbf{exactement} les mêmes montants par ville.
+\end{callout}
+\end{minipage}
+
+\subsection{DataFrame et SQL : même calcul, même plan}
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{pycode}
+par_ville_df = (tx.filter(F.col("status") == "COMPLETED")
+  .groupBy("city")
+  .agg(F.round(F.sum("amount_mad"), 2)
+        .alias("montant_total_mad"),
+       F.count("*").alias("nb_transactions"),
+       F.round(F.avg("amount_mad"), 2)
+        .alias("montant_moyen_mad"))
+  .orderBy(F.desc("montant_total_mad")))
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{pycode}
+tx.createOrReplaceTempView("transactions")
+spark.sql("""
+  SELECT city,
+    ROUND(SUM(amount_mad), 2) AS montant_total_mad,
+    COUNT(*)                  AS nb_transactions,
+    ROUND(AVG(amount_mad), 2) AS montant_moyen_mad
+  FROM transactions WHERE status = 'COMPLETED'
+  GROUP BY city ORDER BY montant_total_mad DESC""")
+\end{pycode}
+\end{minipage}
+\capture[0.82\linewidth]{nb3_verif.png}{Notebook 03 : vérifications — résultats identiques entre les trois API et plans optimisés identiques entre DataFrame et SQL.}{fig:dfsql}
+
+\subsection{Nettoyage et jointure avec le référentiel}
+\code{dropDuplicates(["tx\_id", "status"])} et des contrôles de validité (champs obligatoires, montant positif, statut connu)
+ramènent \NbBrut\ événements à \NbClean\ (\NbSupprimes\ doublons supprimés). Les paiements P2M validés sont joints aux
+300 commerçants — aucun paiement orphelin, villes cohérentes — pour obtenir le montant encaissé par catégorie et par ville :
+\begin{tablecard}[fontupper=\scriptsize,left=1.5mm,right=1.5mm]
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\linewidth}{@{}lRRRRRRRRRRR@{}}
+\headrow \thead{Catégorie} & \thead{Casa.} & \thead{Rabat} & \thead{Marrak.} & \thead{Fes} & \thead{Tanger} & \thead{Agadir} & \thead{Meknes} & \thead{Oujda} & \thead{Kenitra} & \thead{Tetouan} & \thead{Total} \\
+\input{generated/table_pivot.tex}
+\end{tabularx}
+\end{tablecard}
+{\footnotesize\color{muted}Milliers de MAD ; « -- » : aucun commerçant de cette catégorie dans la ville. L'e-commerce et l'habillement
+dominent en montant malgré moins de transactions que l'épicerie : leurs paniers moyens sont plus élevés.}
+
+\subsection{UDF \code{amount\_band} contre \code{when/otherwise}}
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{pycode}
+@F.udf(returnType=StringType())
+def amount_band(amount_mad):
+    if amount_mad is None:
+        return None
+    if amount_mad < 50:
+        return "micro"
+    if amount_mad <= 2000:
+        return "standard"
+    return "eleve"
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{pycode}
+def amount_band_native(col):
+    return (F.when(col < 50, "micro")
+             .when(col <= 2000, "standard")
+             .when(col > 2000, "eleve"))
+\end{pycode}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}lLrrR@{}}
+\headrow \thead{Tranche} & \thead{Seuils} & \thead{Tx} & \thead{Part} & \thead{MAD} \\
+\input{generated/table_bandes.tex}
+\end{tabularx}
+\end{tablecard}
+\end{minipage}
+
+\begin{minipage}[c]{0.48\linewidth}\centering
+{\small\bfseries Temps médian du calcul des tranches}\par{\scriptsize\color{muted}secondes, \NbLignesUdf\ lignes, 5 essais après préchauffage}\par\vspace{2mm}
+\resizebox{0.95\linewidth}{!}{\input{generated/chart_udf.tex}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}
+Les deux versions donnent un résultat identique sur toutes les lignes ; la version native est \textbf{\GainUdf\ fois plus rapide} :
+\begin{enumerate}
+\item le \code{CASE WHEN} reste dans la JVM, alors que la UDF envoie chaque ligne à un processus Python (\emph{pickle}) ;
+\item Catalyst voit l'expression et peut l'optimiser ; une UDF est une boîte noire ;
+\item Tungsten compile l'expression (\emph{whole-stage codegen}, \code{*(1)}) ; le nœud \code{BatchEvalPython} casse ce pipeline.
+\end{enumerate}
+\end{minipage}
+\capture[0.9\linewidth]{nb3_plans.png}{Plans physiques des deux versions : nœud \code{BatchEvalPython} pour la UDF, \code{CASE WHEN} compilé dans le bloc \code{*(1)} pour \code{when/otherwise}.}{fig:udf}
+
+\subsection{Couche Silver en Parquet}
+Le résultat nettoyé, enrichi de \code{event\_date}, \code{amount\_band} et de la catégorie du commerçant (jointure \emph{left},
+\code{null} pour les P2P), est écrit dans \code{lake/silver/transactions\_history/}, partitionné par \code{city}, en \TSilver\ s.
+\code{repartition("city")} produit un seul fichier par ville : 10 fichiers Snappy, environ 1,1 Mio au total contre 11,4 Mio de JSON.
+Un filtre sur la ville n'ouvre qu'un seul dossier grâce à l'élagage de partitions (\code{PartitionFilters}).
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{p3_minio_silver_partitions.png}\caption{Dossiers \code{city=…} de la couche Silver dans MinIO.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{nb3_silver_pruning.png}\caption{Relecture (\NbClean\ lignes) et élagage de partitions.}\end{subfigure}
+\caption{Écriture et relecture de la couche Silver.}
+\label{fig:silver}
+\end{figure}
+
+\subsection{\code{explain(True)} et stratégie de jointure}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[box=emsigray,text width=2.7cm] (q) {\faCode\\Requête SQL\\ou DataFrame};
+  \node[box,right=of q,text width=2.7cm] (p) {Plan logique\\\textbf{non résolu}\\(\emph{parsed})};
+  \node[box,right=of p,text width=2.7cm] (an) {Plan logique\\\textbf{analysé}\\(colonnes, types)};
+  \node[filled,right=of an,text width=2.7cm] (op) {Plan logique\\\textbf{optimisé}\\(règles Catalyst)};
+  \node[box,below=11mm of op,text width=2.7cm] (ph) {Plans\\\textbf{physiques}\\candidats};
+  \node[box,left=of ph,text width=2.7cm] (co) {Modèle\\de \textbf{coût}};
+  \node[filled,left=of co,text width=2.7cm] (ch) {Plan physique\\\textbf{choisi}\\BroadcastHashJoin};
+  \node[box=emsigray,left=of ch,text width=2.7cm] (cg) {\faBolt\\Code Java généré\\(Tungsten) $\rightarrow$ RDD};
+  \draw[arr] (q) -- (p); \draw[arr] (p) -- (an); \draw[arr] (an) -- (op); \draw[arr] (op) -- (ph);
+  \draw[arr] (ph) -- (co); \draw[arr] (co) -- (ch); \draw[arr] (ch) -- (cg);
+  \node[lbl,below=1mm of an] {catalogue (schémas)};
+  \node[lbl,above=1mm of op,align=center] {pushdown · élagage · dédoublonnage $\rightarrow$ agrégat};
+  \draw[futur,draw=emsiorange!70] (cg.south) -- ++(0,-0.55) -| node[lbl,pos=0.25,below,text=emsiorange!90!black]{AQE : ré-optimisation pendant l'exécution (fusion des partitions de shuffle)} (ph.south);
+\end{tikzpicture}
+\caption{Les étapes de Catalyst, que l'on retrouve dans les quatre plans affichés par \code{explain(True)}.}
+\label{fig:catalyst}
+\end{figure}
+
+\begin{tcbraster}[raster columns=1,raster row skip=2.5mm]
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,left=4mm,right=4mm,top=2.5mm,bottom=2.5mm]
+\textbf{\color{emsidark}Plans logiques \emph{parsed} et \emph{analyzed}.} L'arbre des opérations écrites : \code{Relation json} $\rightarrow$
+\code{Filter} $\rightarrow$ \code{Deduplicate} $\rightarrow$ \code{Filter} P2M/COMPLETED $\rightarrow$ \code{Join Inner} $\rightarrow$
+\code{Aggregate} $\rightarrow$ \code{Sort} ; l'analyse résout colonnes et types (\code{montant\_total\_mad: double}, \code{nb\_paiements: bigint}).
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,left=4mm,right=4mm,top=2.5mm,bottom=2.5mm]
+\textbf{\color{emsidark}Plan optimisé par Catalyst.} \code{status = COMPLETED} est poussé sous le dédoublonnage (c'est une de ses clés)
+et fusionné avec les contrôles ; \code{type = P2M} reste au-dessus (colonne agrégée par \code{first()}). Le \code{Deduplicate} devient
+un \code{Aggregate} sur (\code{tx\_id}, \code{status}) ; les colonnes inutiles disparaissent et des filtres \code{isnotnull}
+sont ajoutés sur les clés de jointure.
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=soft,left=4mm,right=4mm,top=2.5mm,bottom=2.5mm]
+\textbf{\color{emsidark}Plan physique.} \code{FileScan json} avec \code{PushedFilters} et un \code{ReadSchema} réduit (le scan ne renvoie que
+les 15\,407 événements COMPLETED) ; dédoublonnage en \code{SortAggregate} autour d'un \code{Exchange hashpartitioning(tx\_id, status)} ;
+\textbf{\code{BroadcastHashJoin … BuildRight}} ; agrégation partielle, \code{Exchange} par (catégorie, ville), agrégation finale ;
+\code{Exchange rangepartitioning} et \code{Sort} pour le tri. Les blocs \code{*(n)} sont compilés par Tungsten ; AQE
+(\code{AQEShuffleRead coalesced}) fusionne les petites partitions de shuffle. Sortie complète en annexe~\ref{annexe:explain}.
+\end{tcolorbox}
+\end{tcbraster}
+
+\begin{minipage}[t]{0.38\linewidth}\vspace{0pt}
+\shot{p3_sql_plan_jointure_zoom.png}
+\captionof{figure}{Onglet SQL : 15\,098 transactions uniques, 10\,503 paiements P2M joints aux 300 commerçants diffusés, 74 groupes.}\label{fig:sqlplan}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.58\linewidth}\vspace{0pt}
+\textbf{Stratégie de jointure.} Le référentiel (300 lignes, 43 Kio) est sous le seuil \code{spark.sql.autoBroadcastJoinThreshold}
+(10 Mio) : Catalyst choisit un \textbf{BroadcastHashJoin}. La petite table est diffusée à chaque executor et la grande n'est pas
+redistribuée pour la jointure. Avec le seuil à \code{-1}, le plan devient un \textbf{SortMergeJoin} (shuffle et tri des deux côtés).
+
+Sur notre volume, les deux temps restent du même ordre (\TBhj\ s contre \TSmj\ s, écart dans le bruit de mesure) : la lecture JSON
+et le dédoublonnage dominent, et il ne reste que 10\,503 paiements à joindre. Le broadcast devient déterminant quand la table des
+transactions compte des millions de lignes.
+\vspace{2mm}
+\shot{nb3_bhj_smj.png}
+\captionof{figure}{Bascule BroadcastHashJoin / SortMergeJoin et mesure des deux stratégies.}\label{fig:bhj}
+\end{minipage}
+
+\subsection{RDD, DataFrame et Dataset}
+\begin{tablecard}
+\begin{tabularx}{\linewidth}{@{}p{2.2cm}LLL@{}}
+\headrow & \thead{RDD} & \thead{DataFrame} & \thead{Dataset} \\
+\textbf{Typage} & objets sans schéma ; typés à la compilation en Scala (\code{RDD[T]}) & lignes \code{Row} avec schéma ; erreurs de colonne détectées à l'analyse & typé à la compilation (\emph{case class}) et schéma ; Scala/Java uniquement \\ \hline
+\textbf{Optimisation} & aucune : les lambdas sont des boîtes noires & Catalyst (pushdown, élagage, choix de jointure) et Tungsten (code généré, format binaire) & Catalyst et Tungsten via des encodeurs ; les lambdas typées restent opaques \\ \hline
+\textbf{En PySpark} & lambdas exécutées dans des processus Python & exécution entièrement dans la JVM & non disponible : DataFrame = \code{Dataset[Row]} \\ \hline
+\textbf{Mesure} & \TRdd\ s & \TDf\ s (SQL \TSql\ s) & -- \\
+\end{tabularx}
+\end{tablecard}
+
+\begin{minipage}[c]{0.49\linewidth}\centering
+{\small\bfseries Montant par ville : temps médian par API}\par{\scriptsize\color{muted}secondes, 5 essais après préchauffage, même session}\par\vspace{2mm}
+\resizebox{0.95\linewidth}{!}{\input{generated/chart_bench.tex}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.48\linewidth}
+\begin{tablecard}[fontupper=\scriptsize]
+\begin{tabularx}{\linewidth}{@{}lrLr@{}}
+\headrow \thead{API} & \thead{Médiane} & \thead{Essais (s)} & \thead{Gain} \\
+\input{generated/table_bench.tex}
+\end{tabularx}
+\end{tablecard}
+\end{minipage}
+
+À calcul identique, le DataFrame est \textbf{\GainDf\ fois} plus rapide que le RDD et le SQL \GainSql\ fois (même plan : l'écart
+entre les deux relève du bruit). Le RDD parse le JSON et exécute ses lambdas en Python, ligne par ligne ; le DataFrame lit le JSON
+dans la JVM, applique le filtre dès la lecture et agrège en code généré. Le Parquet stocke dix fois moins d'octets et ne lit que
+les colonnes utiles, mais sur ce petit volume il paie l'ouverture de 10 petits fichiers sur S3 (\TParquet\ s) : son avantage
+apparaît à plus grande échelle. Sur \NbEvents\ événements, les coûts fixes de planification pèsent encore beaucoup.
+\capture[0.74\linewidth]{nb3_bench_api.png}{Notebook 03 : mesure des quatre variantes dans la même session.}{fig:bench}
+
+% ============================================================== 7. CONCLUSION
+\section{Conclusion et perspectives}
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=3mm]
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=4mm,right=4mm,top=3mm,bottom=3mm]
+{\large\color{emsigreen}\faServer}\par\vspace{1mm}\textbf{Partie 1}\par\vspace{0.5mm}{\small Plateforme Docker reproductible : 2 Workers, 4 cœurs, bucket \code{lake} et topic à 3 partitions.}
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=4mm,right=4mm,top=3mm,bottom=3mm]
+{\large\color{emsigreen}\faProjectDiagram}\par\vspace{1mm}\textbf{Partie 2}\par\vspace{0.5mm}{\small Agrégats RDD, lineage, DAG à 2 stages et shuffle réduit à \ShuffleBytes\ octets par le \emph{combiner}.}
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=4mm,right=4mm,top=3mm,bottom=3mm]
+{\large\color{emsigreen}\faTable}\par\vspace{1mm}\textbf{Partie 3}\par\vspace{0.5mm}{\small Couche Silver Parquet, BroadcastHashJoin, UDF $\times$\GainUdf\ plus lente, DataFrame $\times$\GainDf\ plus rapide.}
+\end{tcolorbox}
+\end{tcbraster}
+Le Jalon 1 met en place une chaîne batch complète, du fichier brut à une couche Silver partitionnée, et en mesure le comportement.
+L'image Spark intègre déjà les connecteurs Kafka et Delta Lake ; le Jalon 2 (rendu le 20/12/2026) branchera le flux temps réel :
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=4mm and 6mm]
+  \node[filled,text width=3.3cm] (j1) {\faCheck\enspace\textbf{Jalon 1}\\Parties 1 à 3 (batch)\\29/11/2026};
+  \node[box,right=of j1,text width=3.0cm] (p4) {\textbf{Partie 4}\\Structured Streaming\\depuis Kafka};
+  \node[box,right=of p4,text width=3.0cm] (p5) {\textbf{Partie 5}\\exactly-once, fenêtres,\\Gold en Delta Lake};
+  \node[box,right=of p5,text width=3.0cm] (p6) {\textbf{Partie 6}\\GraphX / GraphFrames,\\cas suspects};
+  \draw[arr] (j1) -- (p4); \draw[arr] (p4) -- (p5); \draw[arr] (p5) -- (p6);
+\end{tikzpicture}
+\caption{Feuille de route jusqu'à la soutenance.}
+\end{figure}
+
+% ============================================================== ANNEXES
+\clearpage
+\appendix
+\section{Sortie complète de \code{explain(True)}}\label{annexe:explain}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{5.6}{6.6}\selectfont\color{white!90!black}},breakable]{par\_categorie\_ville.explain(True)}{generated/explain.txt}
+
+\section{Preuves complémentaires}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{6.2}{7.4}\selectfont\color{white!90!black}}]{mc ls --recursive local/lake/}{generated/mc_ls.txt}
+\begin{figure}[htbp]\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{history_apps.png}\caption{Applications dans le History Server.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{history_p2_executors.png}\caption{Executors de l'application RDD.}\end{subfigure}
+\par\vspace{3mm}
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{history_p3_sql.png}\caption{Requêtes SQL de la Partie 3.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering\shot{nb2_montant_par_ville.png}\caption{Notebook 02 : montant par ville (RDD).}\end{subfigure}
+\caption{Galerie de captures complémentaires.}
+\end{figure}
+
+\end{document}

@@ -17,3 +17,10 @@ venv/
 
 # Rapport : seul le PDF est livré (le HTML est régénéré par build_report.py)
 rapport/rapport_jalon1.html
+
+# Sorties intermédiaires LaTeX (le PDF livré est rapport/Rapport_SahlPay_Jalon1.pdf)
+rapport/latex/*.pdf
+rapport/latex/*.log
+rapport/latex/*.aux
+rapport/latex/*.toc
+rapport/latex/*.out

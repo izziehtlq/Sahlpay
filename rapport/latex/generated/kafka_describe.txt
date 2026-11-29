@@ -1,0 +1,4 @@
+Topic: transactions  TopicId: QJJ0O3D1RSSrBLWmx8MUQg  PartitionCount: 3  ReplicationFactor: 1  Configs: 
+  Topic: transactions  Partition: 0  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr: 
+  Topic: transactions  Partition: 1  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr: 
+  Topic: transactions  Partition: 2  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr:
