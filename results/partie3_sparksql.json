@@ -1,0 +1,735 @@
+{
+  "application_id": "app-20261129171621-0005",
+  "n_brut": 50000,
+  "n_clean": 48955,
+  "par_ville": [
+    {
+      "city": "Casablanca",
+      "montant_total_mad": 1047524.6,
+      "nb_transactions": 4239,
+      "montant_moyen_mad": 247.12
+    },
+    {
+      "city": "Marrakech",
+      "montant_total_mad": 528742.69,
+      "nb_transactions": 1999,
+      "montant_moyen_mad": 264.5
+    },
+    {
+      "city": "Rabat",
+      "montant_total_mad": 494760.32,
+      "nb_transactions": 2054,
+      "montant_moyen_mad": 240.88
+    },
+    {
+      "city": "Tanger",
+      "montant_total_mad": 448439.72,
+      "nb_transactions": 1593,
+      "montant_moyen_mad": 281.51
+    },
+    {
+      "city": "Fes",
+      "montant_total_mad": 364900.65,
+      "nb_transactions": 1474,
+      "montant_moyen_mad": 247.56
+    },
+    {
+      "city": "Agadir",
+      "montant_total_mad": 347811.38,
+      "nb_transactions": 1200,
+      "montant_moyen_mad": 289.84
+    },
+    {
+      "city": "Meknes",
+      "montant_total_mad": 259611.02,
+      "nb_transactions": 949,
+      "montant_moyen_mad": 273.56
+    },
+    {
+      "city": "Tetouan",
+      "montant_total_mad": 174583.15,
+      "nb_transactions": 677,
+      "montant_moyen_mad": 257.88
+    },
+    {
+      "city": "Oujda",
+      "montant_total_mad": 172625.7,
+      "nb_transactions": 650,
+      "montant_moyen_mad": 265.58
+    },
+    {
+      "city": "Kenitra",
+      "montant_total_mad": 147645.23,
+      "nb_transactions": 572,
+      "montant_moyen_mad": 258.12
+    }
+  ],
+  "par_categorie_ville": [
+    {
+      "category": "carburant",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 93782.41,
+      "nb_paiements": 299
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 61940.69,
+      "nb_paiements": 215
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 46739.39,
+      "nb_paiements": 165
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 43174.45,
+      "nb_paiements": 144
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 26231.61,
+      "nb_paiements": 91
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 26213.39,
+      "nb_paiements": 82
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 25604.24,
+      "nb_paiements": 85
+    },
+    {
+      "category": "carburant",
+      "merchant_city": "Fes",
+      "montant_total_mad": 23139.61,
+      "nb_paiements": 75
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 112445.76,
+      "nb_paiements": 197
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 100554.99,
+      "nb_paiements": 190
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Fes",
+      "montant_total_mad": 83314.4,
+      "nb_paiements": 130
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 80484.69,
+      "nb_paiements": 138
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 68169.16,
+      "nb_paiements": 108
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 56124.3,
+      "nb_paiements": 107
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 47808.0,
+      "nb_paiements": 76
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 29734.41,
+      "nb_paiements": 49
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 19029.66,
+      "nb_paiements": 33
+    },
+    {
+      "category": "e-commerce",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 15653.07,
+      "nb_paiements": 24
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 75028.66,
+      "nb_paiements": 894
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 23514.88,
+      "nb_paiements": 245
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 21868.59,
+      "nb_paiements": 264
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 19153.86,
+      "nb_paiements": 206
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 17914.33,
+      "nb_paiements": 209
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 16836.21,
+      "nb_paiements": 196
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Fes",
+      "montant_total_mad": 13792.5,
+      "nb_paiements": 173
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 10468.94,
+      "nb_paiements": 132
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 9482.63,
+      "nb_paiements": 106
+    },
+    {
+      "category": "epicerie",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 6218.45,
+      "nb_paiements": 85
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 154455.76,
+      "nb_paiements": 314
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 81949.89,
+      "nb_paiements": 173
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 69220.96,
+      "nb_paiements": 144
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 66581.1,
+      "nb_paiements": 131
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 63257.7,
+      "nb_paiements": 137
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 36122.62,
+      "nb_paiements": 78
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 31170.28,
+      "nb_paiements": 63
+    },
+    {
+      "category": "habillement",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 13201.6,
+      "nb_paiements": 27
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Fes",
+      "montant_total_mad": 53828.57,
+      "nb_paiements": 290
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 38449.69,
+      "nb_paiements": 234
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 38303.43,
+      "nb_paiements": 250
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 18450.75,
+      "nb_paiements": 109
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 16792.04,
+      "nb_paiements": 87
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 12228.24,
+      "nb_paiements": 58
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 6922.46,
+      "nb_paiements": 38
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 5698.6,
+      "nb_paiements": 28
+    },
+    {
+      "category": "pharmacie",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 2536.38,
+      "nb_paiements": 20
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 71584.82,
+      "nb_paiements": 593
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 36520.73,
+      "nb_paiements": 288
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 25958.36,
+      "nb_paiements": 231
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 23425.16,
+      "nb_paiements": 191
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 12675.37,
+      "nb_paiements": 110
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Fes",
+      "montant_total_mad": 11603.81,
+      "nb_paiements": 97
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 10768.98,
+      "nb_paiements": 87
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 6791.61,
+      "nb_paiements": 53
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 5559.47,
+      "nb_paiements": 47
+    },
+    {
+      "category": "restauration",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 2859.65,
+      "nb_paiements": 22
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 9115.0,
+      "nb_paiements": 265
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 7575.0,
+      "nb_paiements": 194
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 6180.0,
+      "nb_paiements": 163
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Fes",
+      "montant_total_mad": 6170.0,
+      "nb_paiements": 170
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 3360.0,
+      "nb_paiements": 59
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Oujda",
+      "montant_total_mad": 3325.0,
+      "nb_paiements": 80
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 2100.0,
+      "nb_paiements": 49
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 1950.0,
+      "nb_paiements": 49
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 1375.0,
+      "nb_paiements": 38
+    },
+    {
+      "category": "telecom",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 1205.0,
+      "nb_paiements": 33
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Rabat",
+      "montant_total_mad": 8712.98,
+      "nb_paiements": 192
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Casablanca",
+      "montant_total_mad": 8349.86,
+      "nb_paiements": 182
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Marrakech",
+      "montant_total_mad": 5042.83,
+      "nb_paiements": 102
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Meknes",
+      "montant_total_mad": 3966.87,
+      "nb_paiements": 77
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Agadir",
+      "montant_total_mad": 3487.06,
+      "nb_paiements": 81
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Tanger",
+      "montant_total_mad": 3018.99,
+      "nb_paiements": 57
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Fes",
+      "montant_total_mad": 2009.4,
+      "nb_paiements": 42
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Tetouan",
+      "montant_total_mad": 1473.5,
+      "nb_paiements": 31
+    },
+    {
+      "category": "transport",
+      "merchant_city": "Kenitra",
+      "montant_total_mad": 1065.03,
+      "nb_paiements": 21
+    }
+  ],
+  "pivot_categorie_ville": [
+    {
+      "category": "e-commerce",
+      "Casablanca": 100555,
+      "Rabat": 80485,
+      "Marrakech": 112446,
+      "Fes": 83314,
+      "Tanger": 68169,
+      "Agadir": 47808,
+      "Meknes": 56124,
+      "Oujda": 29734,
+      "Kenitra": 19030,
+      "Tetouan": 15653,
+      "TOTAL": 613318
+    },
+    {
+      "category": "habillement",
+      "Casablanca": 154456,
+      "Rabat": 63258,
+      "Marrakech": 69221,
+      "Fes": 0,
+      "Tanger": 81950,
+      "Agadir": 66581,
+      "Meknes": 36123,
+      "Oujda": 13202,
+      "Kenitra": 31170,
+      "Tetouan": 0,
+      "TOTAL": 515961
+    },
+    {
+      "category": "carburant",
+      "Casablanca": 93782,
+      "Rabat": 46739,
+      "Marrakech": 26232,
+      "Fes": 23140,
+      "Tanger": 0,
+      "Agadir": 43174,
+      "Meknes": 26213,
+      "Oujda": 25604,
+      "Kenitra": 0,
+      "Tetouan": 61941,
+      "TOTAL": 346825
+    },
+    {
+      "category": "epicerie",
+      "Casablanca": 75029,
+      "Rabat": 23515,
+      "Marrakech": 21869,
+      "Fes": 13793,
+      "Tanger": 17914,
+      "Agadir": 19154,
+      "Meknes": 16836,
+      "Oujda": 10469,
+      "Kenitra": 9483,
+      "Tetouan": 6218,
+      "TOTAL": 214280
+    },
+    {
+      "category": "restauration",
+      "Casablanca": 71585,
+      "Rabat": 36521,
+      "Marrakech": 23425,
+      "Fes": 11604,
+      "Tanger": 25958,
+      "Agadir": 10769,
+      "Meknes": 5559,
+      "Oujda": 2860,
+      "Kenitra": 12675,
+      "Tetouan": 6792,
+      "TOTAL": 207748
+    },
+    {
+      "category": "pharmacie",
+      "Casablanca": 38303,
+      "Rabat": 6922,
+      "Marrakech": 18451,
+      "Fes": 53829,
+      "Tanger": 38450,
+      "Agadir": 16792,
+      "Meknes": 0,
+      "Oujda": 12228,
+      "Kenitra": 5699,
+      "Tetouan": 2536,
+      "TOTAL": 193210
+    },
+    {
+      "category": "telecom",
+      "Casablanca": 6180,
+      "Rabat": 7575,
+      "Marrakech": 9115,
+      "Fes": 6170,
+      "Tanger": 1205,
+      "Agadir": 1375,
+      "Meknes": 3360,
+      "Oujda": 3325,
+      "Kenitra": 2100,
+      "Tetouan": 1950,
+      "TOTAL": 42355
+    },
+    {
+      "category": "transport",
+      "Casablanca": 8350,
+      "Rabat": 8713,
+      "Marrakech": 5043,
+      "Fes": 2009,
+      "Tanger": 3019,
+      "Agadir": 3487,
+      "Meknes": 3967,
+      "Oujda": 0,
+      "Kenitra": 1065,
+      "Tetouan": 1474,
+      "TOTAL": 37127
+    }
+  ],
+  "bandes": [
+    {
+      "amount_band": "eleve",
+      "nb_transactions": 122,
+      "montant_total_mad": 365827.35
+    },
+    {
+      "amount_band": "micro",
+      "nb_transactions": 2755,
+      "montant_total_mad": 77140.69
+    },
+    {
+      "amount_band": "standard",
+      "nb_transactions": 12221,
+      "montant_total_mad": 3462805.78
+    }
+  ],
+  "udf": {
+    "n_lignes": 1000000,
+    "t_udf_s": 1.192,
+    "t_native_s": 0.253,
+    "essais_udf": [
+      1.204,
+      0.987,
+      1.125,
+      1.192,
+      1.194
+    ],
+    "essais_native": [
+      0.308,
+      0.263,
+      0.253,
+      0.222,
+      0.239
+    ]
+  },
+  "jointure": {
+    "duree_q3_s": 2.446,
+    "strategie_defaut": "BroadcastHashJoin",
+    "strategie_seuil_desactive": "SortMergeJoin",
+    "t_bhj_s": 0.948,
+    "t_smj_s": 0.8,
+    "essais_bhj": [
+      1.395,
+      1.28,
+      0.948,
+      0.751,
+      0.754
+    ],
+    "essais_smj": [
+      0.998,
+      0.812,
+      0.768,
+      0.8,
+      0.696
+    ]
+  },
+  "ecriture_silver_s": 6.127,
+  "bench": [
+    {
+      "API": "RDD (Python, JSON)",
+      "médiane (s)": 0.773,
+      "essais (s)": [
+        0.773,
+        0.671,
+        1.042,
+        0.855,
+        0.742
+      ],
+      "gain vs RDD": 1.0
+    },
+    {
+      "API": "DataFrame (JSON)",
+      "médiane (s)": 0.3,
+      "essais (s)": [
+        0.354,
+        0.292,
+        0.405,
+        0.3,
+        0.277
+      ],
+      "gain vs RDD": 2.6
+    },
+    {
+      "API": "Spark SQL (JSON)",
+      "médiane (s)": 0.252,
+      "essais (s)": [
+        0.303,
+        0.304,
+        0.252,
+        0.216,
+        0.25
+      ],
+      "gain vs RDD": 3.1
+    },
+    {
+      "API": "DataFrame (Parquet Silver)",
+      "médiane (s)": 0.44,
+      "essais (s)": [
+        0.515,
+        0.39,
+        0.408,
+        0.506,
+        0.44
+      ],
+      "gain vs RDD": 1.8
+    }
+  ]
+}

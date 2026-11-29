@@ -1,0 +1,198 @@
+# Plateforme Big Data SahlPay — environnement de la preuve de concept
+# Kafka (KRaft) · Spark 3.5 standalone (1 Master + 2 Workers) · MinIO · Jupyter/PySpark
+# (+ Spark History Server pour consulter les DAG après exécution)
+#
+#   docker compose up -d --build
+#
+# Tous les ports sont publiés sur 127.0.0.1 uniquement (pas d'exposition sur le réseau local).
+name: sahlpay
+
+x-spark-image: &spark-image
+  image: sahlpay/spark:3.5.10
+  build:
+    context: ./docker/spark
+
+x-spark-volumes: &spark-volumes
+  - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+  - spark-events:/opt/spark-events
+
+services:
+  # ---------------------------------------------------------------- Kafka (mode KRaft, sans ZooKeeper)
+  kafka:
+    image: apache/kafka:3.9.2
+    container_name: sahlpay-kafka
+    hostname: kafka
+    ports:
+      - "127.0.0.1:9092:9092"          # accès depuis l'hôte (producer.py lancé sous Windows)
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms384m -Xmx384m"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:29092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 20s
+
+  # Création du topic « transactions » (3 partitions) puis arrêt
+  kafka-init:
+    image: apache/kafka:3.9.2
+    container_name: sahlpay-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists \
+          --topic transactions --partitions 3 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --describe --topic transactions
+    restart: "no"
+
+  # ---------------------------------------------------------------- MinIO (stockage objet S3)
+  # L'image officielle minio/minio n'est plus distribuée (retirée de Docker Hub et de quay.io) :
+  # on utilise la build communautaire pgsty/minio, même binaire MinIO et mêmes options.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    container_name: sahlpay-minio
+    hostname: minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "127.0.0.1:9000:9000"          # API S3
+      - "127.0.0.1:9001:9001"          # console web
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Création du bucket « lake » puis arrêt
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    container_name: sahlpay-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mc mb --ignore-existing local/lake
+        mc ls local
+    restart: "no"
+
+  # Client mc à la demande : docker compose run --rm mc ls --recursive local/lake/
+  mc:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    profiles: ["tools"]
+    environment:
+      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
+    volumes:
+      - ./data:/data
+
+  # ---------------------------------------------------------------- Spark standalone
+  spark-master:
+    <<: *spark-image
+    container_name: sahlpay-spark-master
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    environment:
+      SPARK_DAEMON_MEMORY: 384m
+      SPARK_PUBLIC_DNS: localhost
+    volumes: *spark-volumes
+    ports:
+      # UI du Master : port 8080 du conteneur. Port hôte configurable dans .env
+      # (SPARK_MASTER_UI_PORT, ex. 8090 si le 8080 de la machine est déjà occupé).
+      - "127.0.0.1:${SPARK_MASTER_UI_PORT:-8080}:8080"
+      - "127.0.0.1:7077:7077"
+
+  spark-worker-1:
+    <<: *spark-image
+    container_name: sahlpay-spark-worker-1
+    hostname: spark-worker-1
+    depends_on: [spark-master]
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--host", "spark-worker-1",
+              "--cores", "2", "--memory", "1g", "--webui-port", "8081"]
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_PUBLIC_DNS: localhost
+    volumes: *spark-volumes
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  spark-worker-2:
+    <<: *spark-image
+    container_name: sahlpay-spark-worker-2
+    hostname: spark-worker-2
+    depends_on: [spark-master]
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077", "--host", "spark-worker-2",
+              "--cores", "2", "--memory", "1g", "--webui-port", "8082"]
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_PUBLIC_DNS: localhost
+    volumes: *spark-volumes
+    ports:
+      - "127.0.0.1:8082:8082"
+
+  spark-history:
+    <<: *spark-image
+    container_name: sahlpay-spark-history
+    hostname: spark-history
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.history.HistoryServer"]
+    environment:
+      SPARK_DAEMON_MEMORY: 384m
+    volumes: *spark-volumes
+    ports:
+      - "127.0.0.1:18080:18080"
+
+  # ---------------------------------------------------------------- Jupyter + PySpark (héberge le driver)
+  jupyter:
+    <<: *spark-image
+    container_name: sahlpay-jupyter
+    hostname: jupyter
+    depends_on: [spark-master, kafka, minio]
+    working_dir: /opt/workspace
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root",
+              "--IdentityProvider.token=", "--ServerApp.password=", "--ServerApp.root_dir=/opt/workspace"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./conf/log4j2-driver.properties:/opt/spark/conf/log4j2.properties:ro
+      - spark-events:/opt/spark-events
+      - ./:/opt/workspace               # le dépôt complet (notebooks, producer.py, data, results)
+    ports:
+      - "127.0.0.1:8888:8888"           # JupyterLab
+      - "127.0.0.1:4040:4040"           # Spark UI de l'application en cours
+      - "127.0.0.1:4041:4041"           # 2e application simultanée éventuelle
+
+volumes:
+  kafka-data:
+  minio-data:
+  spark-events:

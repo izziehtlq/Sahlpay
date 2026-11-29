@@ -1,0 +1,19 @@
+# Configuration locale
+.env
+
+# Données générées (reproductibles : python producer.py --mode file --n 50000)
+data/transactions_history.jsonl
+data/injected_scenarios_kafka.json
+
+# Sujet de l'enseignant (non redistribué)
+Projet SahlPay.pdf
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Rapport : seul le PDF est livré (le HTML est régénéré par build_report.py)
+rapport/rapport_jalon1.html

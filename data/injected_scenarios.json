@@ -1,0 +1,138 @@
+{
+  "generator": "producer.py (SahlPay)",
+  "mode": "file",
+  "seed": 42,
+  "output": "transactions_history.jsonl",
+  "shared_devices": [
+    {
+      "device_id": "D-5d1096",
+      "n_wallets": 16,
+      "wallets": [
+        "W-10175",
+        "W-10662",
+        "W-10826",
+        "W-10964",
+        "W-11318",
+        "W-11648",
+        "W-11742",
+        "W-11815",
+        "W-12008",
+        "W-12190",
+        "W-12991",
+        "W-13764",
+        "W-14241",
+        "W-14333",
+        "W-14605",
+        "W-14918"
+      ],
+      "n_transactions": 41
+    },
+    {
+      "device_id": "D-2b15e4",
+      "n_wallets": 15,
+      "wallets": [
+        "W-10312",
+        "W-10356",
+        "W-10879",
+        "W-11141",
+        "W-11416",
+        "W-12137",
+        "W-12495",
+        "W-12657",
+        "W-12729",
+        "W-12755",
+        "W-12824",
+        "W-13144",
+        "W-13554",
+        "W-13649",
+        "W-14270"
+      ],
+      "n_transactions": 36
+    }
+  ],
+  "circular_rings": [
+    {
+      "wallets": [
+        "W-10405",
+        "W-10766",
+        "W-10166"
+      ],
+      "cycle": "W-10405 -> W-10766 -> W-10166 -> W-10405",
+      "n_cycles": 2,
+      "base_amount_mad": 4290.0
+    },
+    {
+      "wallets": [
+        "W-12173",
+        "W-10566",
+        "W-11881"
+      ],
+      "cycle": "W-12173 -> W-10566 -> W-11881 -> W-12173",
+      "n_cycles": 3,
+      "base_amount_mad": 3300.0
+    },
+    {
+      "wallets": [
+        "W-10381",
+        "W-10248",
+        "W-14962"
+      ],
+      "cycle": "W-10381 -> W-10248 -> W-14962 -> W-10381",
+      "n_cycles": 2,
+      "base_amount_mad": 3470.0
+    }
+  ],
+  "collectors": [
+    {
+      "wallet": "W-10700",
+      "n_incoming_transfers": 36,
+      "n_distinct_senders": 36,
+      "amount_range_mad": [
+        20,
+        150
+      ]
+    },
+    {
+      "wallet": "W-12131",
+      "n_incoming_transfers": 54,
+      "n_distinct_senders": 54,
+      "amount_range_mad": [
+        20,
+        150
+      ]
+    },
+    {
+      "wallet": "W-10755",
+      "n_incoming_transfers": 49,
+      "n_distinct_senders": 49,
+      "amount_range_mad": [
+        20,
+        150
+      ]
+    }
+  ],
+  "stats": {
+    "n_events": 50000,
+    "n_transactions": 16490,
+    "n_late_events": 2438,
+    "n_duplicate_events": 1045,
+    "status_counts": {
+      "AUTHORIZED": 15981,
+      "COMPLETED": 15407,
+      "INITIATED": 16846,
+      "REJECTED": 1437,
+      "REVERSED": 329
+    },
+    "type_counts": {
+      "P2M": 11399,
+      "P2P": 5091
+    },
+    "first_event_time": "2026-11-01T00:07:36Z",
+    "last_event_time": "2026-11-16T18:29:37Z",
+    "scenario_transactions": {
+      "shared_device": 77,
+      "circular_ring": 21,
+      "collector": 139
+    }
+  }
+}

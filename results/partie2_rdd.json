@@ -1,0 +1,141 @@
+{
+  "application_id": "app-20261129171052-0002",
+  "nb_events": 50000,
+  "statuts": {
+    "INITIATED": 16846,
+    "AUTHORIZED": 15981,
+    "COMPLETED": 15407,
+    "REJECTED": 1437,
+    "REVERSED": 329
+  },
+  "nb_completed": 15407,
+  "montant_par_ville": [
+    {
+      "ville": "Casablanca",
+      "montant_total_mad": 1047524.6,
+      "nb_transactions": 4239,
+      "montant_moyen_mad": 247.12
+    },
+    {
+      "ville": "Marrakech",
+      "montant_total_mad": 528742.69,
+      "nb_transactions": 1999,
+      "montant_moyen_mad": 264.5
+    },
+    {
+      "ville": "Rabat",
+      "montant_total_mad": 494760.32,
+      "nb_transactions": 2054,
+      "montant_moyen_mad": 240.88
+    },
+    {
+      "ville": "Tanger",
+      "montant_total_mad": 448439.72,
+      "nb_transactions": 1593,
+      "montant_moyen_mad": 281.51
+    },
+    {
+      "ville": "Fes",
+      "montant_total_mad": 364900.65,
+      "nb_transactions": 1474,
+      "montant_moyen_mad": 247.56
+    },
+    {
+      "ville": "Agadir",
+      "montant_total_mad": 347811.38,
+      "nb_transactions": 1200,
+      "montant_moyen_mad": 289.84
+    },
+    {
+      "ville": "Meknes",
+      "montant_total_mad": 259611.02,
+      "nb_transactions": 949,
+      "montant_moyen_mad": 273.56
+    },
+    {
+      "ville": "Tetouan",
+      "montant_total_mad": 174583.15,
+      "nb_transactions": 677,
+      "montant_moyen_mad": 257.88
+    },
+    {
+      "ville": "Oujda",
+      "montant_total_mad": 172625.7,
+      "nb_transactions": 650,
+      "montant_moyen_mad": 265.58
+    },
+    {
+      "ville": "Kenitra",
+      "montant_total_mad": 147645.23,
+      "nb_transactions": 572,
+      "montant_moyen_mad": 258.12
+    }
+  ],
+  "top5_commercants": [
+    {
+      "merchant_id": "M-044",
+      "nom": "Snack Nakhil",
+      "ville": "Tanger",
+      "catégorie": "restauration",
+      "nb_paiements_valides": 60
+    },
+    {
+      "merchant_id": "M-059",
+      "nom": "Restaurant Al Hikma",
+      "ville": "Tanger",
+      "catégorie": "restauration",
+      "nb_paiements_valides": 59
+    },
+    {
+      "merchant_id": "M-075",
+      "nom": "Parapharmacie Bab Al Bahr",
+      "ville": "Tanger",
+      "catégorie": "pharmacie",
+      "nb_paiements_valides": 59
+    },
+    {
+      "merchant_id": "M-225",
+      "nom": "Cafe Ibn Sina 16",
+      "ville": "Tanger",
+      "catégorie": "restauration",
+      "nb_paiements_valides": 59
+    },
+    {
+      "merchant_id": "M-067",
+      "nom": "Epicerie Al Ward",
+      "ville": "Tanger",
+      "catégorie": "epicerie",
+      "nb_paiements_valides": 58
+    }
+  ],
+  "job_q3": {
+    "job_id": 4,
+    "nb_stages": 2,
+    "stages": [
+      {
+        "stage": 4,
+        "nom": "reduceByKey at /tmp/ipykernel_207/3967005775.py:3",
+        "tâches": 4,
+        "entrée lue (Ko)": 11580,
+        "shuffle écrit (o)": 1607,
+        "shuffle lu (o)": 0
+      },
+      {
+        "stage": 5,
+        "nom": "collect at /tmp/ipykernel_207/3967005775.py:7",
+        "tâches": 4,
+        "entrée lue (Ko)": 0,
+        "shuffle écrit (o)": 0,
+        "shuffle lu (o)": 1607
+      }
+    ],
+    "duree_s": 1.796
+  },
+  "duree_sans_cache_s": 1.082,
+  "duree_avec_cache_s": 0.68,
+  "doublons": {
+    "cles": 1045,
+    "copies_completed": 309
+  },
+  "lineage": "(4) PythonRDD[10] at collect at /tmp/ipykernel_207/3967005775.py:7 []\n |  MapPartitionsRDD[9] at mapPartitions at PythonRDD.scala:160 []\n |  ShuffledRDD[8] at partitionBy at NativeMethodAccessorImpl.java:0 []\n +-(4) PairwiseRDD[7] at reduceByKey at /tmp/ipykernel_207/3967005775.py:3 []\n    |  PythonRDD[6] at reduceByKey at /tmp/ipykernel_207/3967005775.py:3 []\n    |  s3a://lake/bronze/history/transactions_history.jsonl MapPartitionsRDD[1] at textFile at NativeMethodAccessorImpl.java:0 []\n    |  s3a://lake/bronze/history/transactions_history.jsonl HadoopRDD[0] at textFile at NativeMethodAccessorImpl.java:0 []"
+}
