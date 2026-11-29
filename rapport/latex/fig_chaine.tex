@@ -1,0 +1,13 @@
+\begin{tikzpicture}[node distance=5mm and 4.6mm]
+  \node[box=emsigray,text width=1.85cm] (app) {\faMobile\\[0.6mm]\textbf{SahlPay}\\API · PostgreSQL};
+  \node[box,right=of app,text width=1.85cm] (prod) {\faCogs\\[0.6mm]\textbf{producer.py}\\événements JSON};
+  \node[filled,right=of prod,text width=1.85cm] (kafka) {\faStream\\[0.6mm]\textbf{Kafka}\\topic \code{\color{white}transactions}};
+  \node[filled,right=of kafka,text width=1.85cm] (spark) {\faBolt\\[0.6mm]\textbf{Spark}\\batch · streaming};
+  \node[filled,right=of spark,text width=1.95cm] (lake) {\faDatabase\\[0.6mm]\textbf{MinIO}\\Bronze · Silver · Gold};
+  \node[box=emsigray,right=of lake,text width=1.85cm] (dash) {\faChartBar\\[0.6mm]\textbf{Tableau de bord}\\conformité};
+  \node[box=emsigray,below=8mm of spark,text width=2.6cm] (graph) {\faProjectDiagram\enspace\textbf{GraphX / GraphFrames}};
+  \draw[arr] (app) -- (prod); \draw[arr] (prod) -- (kafka); \draw[arr] (kafka) -- (spark);
+  \draw[arr] (spark) -- (lake); \draw[futur] (lake) -- (dash);
+  \draw[futur] (spark) -- (graph); \draw[futur] (graph) -| (lake);
+  \draw[arr,draw=emsigreen,line width=0.9pt] (prod.north) -- ++(0,0.55) -| node[lbl,pos=0.25,above,text=emsidark]{Jalon 1 : historique JSON (mode \code{file}) $\rightarrow$ Bronze $\rightarrow$ Spark batch $\rightarrow$ Silver} (lake.north);
+\end{tikzpicture}

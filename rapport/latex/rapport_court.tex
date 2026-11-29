@@ -1,0 +1,289 @@
+% !TEX program = xelatex
+% Rapport du Jalon 1 — version 10 pages (limite du sujet), même style que la version complète
+% Compilation : python generate_tex.py  puis  tectonic -X compile rapport_court.tex
+\documentclass[10pt,a4paper]{article}
+\input{preambule}
+\geometry{top=2.35cm,bottom=2.2cm,left=1.8cm,right=1.8cm}
+\setcounter{tocdepth}{1}
+\setlength{\parskip}{0.45em}
+\titlespacing*{\section}{0pt}{0.3em}{0.6em}
+\titlespacing*{\subsection}{0pt}{0.75em}{0.25em}
+\renewcommand{\sectionbreak}{\needspace{10\baselineskip}}
+\newcommand{\typeRapport}{Rapport du Jalon 1 — Parties 1, 2 et 3}
+
+\begin{document}
+\input{pagegarde}
+
+% ============================================================== SOMMAIRE + EN BREF
+\setcounter{page}{2}
+{\hypersetup{linkcolor=ink}\tableofcontents}
+\vspace{0.4em}
+\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=3mm]
+  \statcard{\faServer}{2 Workers}{Spark 3.5.10 standalone, 4 cœurs au total}
+  \statcard{\faFile}{\NbEvents}{événements analysés (\NbTx\ transactions)}
+  \statcard{\faStopwatch}{$\times$\GainDf}{DataFrame plus rapide que l'API RDD}
+  \statcard{\faCode}{$\times$\GainUdf}{\code{when/otherwise} plus rapide qu'une UDF Python}
+\end{tcbraster}
+
+% ============================================================== 1. CONTEXTE ET ENVIRONNEMENT
+\section{Contexte, architecture et données}
+SahlPay.ma (entreprise fictive) est un portefeuille mobile : paiements chez les commerçants par QR code (\textbf{P2M}) et
+transferts entre particuliers (\textbf{P2P}). Chaque changement d'état d'une transaction produit un événement. Objectif : une
+vue analytique quasi temps réel par ville et par type de commerçant, sans surcharger la base PostgreSQL. Le Jalon 1 met en
+place l'environnement complet et traite un historique en batch (Parties 1 à 3) ; le streaming et les graphes suivront au Jalon 2.
+
+\begin{figure}[htbp]\centering
+\input{fig_chaine}
+\caption{Chaîne analytique cible. En vert plein : déployé et exploité au Jalon 1 ; en pointillés : Jalon 2.}
+\end{figure}
+
+\begin{figure}[htbp]\centering
+\resizebox{0.9\linewidth}{!}{\input{fig_archi}}
+\caption{Architecture déployée avec Docker Compose (ports publiés sur 127.0.0.1 uniquement).}
+\label{fig:archi}
+\end{figure}
+
+\begin{callout}{emsigreen}{\faCubes}
+\textbf{Choix techniques.} Une image unique \code{sahlpay/spark:3.5.10} (Java 17, Python 3.10) sert au driver et aux executors :
+mêmes versions de Spark et de Python des deux côtés, connecteurs intégrés (\code{hadoop-aws 3.3.4} pour S3A, \code{spark-sql-kafka},
+Delta Lake 3.2.1). Kafka 3.9.2 tourne en mode KRaft. L'image officielle \code{minio/minio} n'étant plus distribuée, nous utilisons
+la build communautaire \code{pgsty/minio} du même serveur. La configuration Spark est centralisée dans \code{conf/spark-defaults.conf}.
+\end{callout}
+
+\textbf{Données.} \code{producer.py --mode file --n 50000} génère \NbEvents\ événements JSON (\NbTx\ transactions,
+du 1\textsuperscript{er} au 16 novembre 2026) : INITIATED \StInit, AUTHORIZED \StAuth, COMPLETED \StComp, REJECTED \StRej,
+REVERSED \StRev. Comme demandé, il simule \PctLate\,\% d'événements en retard (jusqu'à 15 min), \PctDup\,\% de doublons
+(même \code{tx\_id} et même \code{status}) et \NbScen\ transactions de fraude injectées (appareils partagés, cycles
+A $\rightarrow$ B $\rightarrow$ C $\rightarrow$ A, comptes collecteurs), décrites dans \code{data/injected\_scenarios.json}.
+Le référentiel \code{merchants.json} compte 300 commerçants (10 villes, 8 catégories). Les deux fichiers sont copiés dans la
+couche \textbf{Bronze} du bucket \code{lake} ; la couche \textbf{Silver} est produite en Partie 3, la couche \textbf{Gold} au Jalon 2.
+
+% ============================================================== 2. PARTIE 1
+\section{Partie 1 — Mise en place du cluster}
+Le service \code{kafka-init} crée le topic \code{transactions} (3 partitions) et \code{minio-init} le bucket \code{lake}.
+La SparkSession du notebook se connecte au Master :
+
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\begin{pycode}
+spark = (SparkSession.builder
+    .appName("SahlPay-P1-Cluster")
+    .master("spark://spark-master:7077")
+    .config("spark.driver.host", "jupyter")
+    .getOrCreate())
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\begin{terminal}{sortie du notebook 01}
+Version de Spark   : 3.5.10
+Master             : spark://spark-master:7077
+appName            : SahlPay-P1-Cluster
+defaultParallelism : 4 cœurs disponibles
+\end{terminal}
+\end{minipage}
+
+\capture[0.86\linewidth]{p1_spark_master_ui.png}{UI du Spark Master : \textbf{2 Workers ALIVE} (4 cœurs, 2 Go), une application en cours et les applications des Parties 1 à 3.}{fig:master}
+
+\subsection{Rôles dans notre déploiement}
+\begin{itemize}
+\item \textbf{Driver} — processus Python + JVM du conteneur \code{jupyter} : traduit le programme en DAG, le découpe en stages
+  aux frontières de shuffle puis en tâches, les planifie et récupère les résultats des actions.
+\item \textbf{Cluster Manager} — le Spark Master \emph{standalone} : les Workers s'y enregistrent ; il fait lancer les executors
+  de chaque application (768 Mo, tous les cœurs libres). Il ne traite aucune donnée.
+\item \textbf{Executors} — une JVM par Worker et par application (2 $\times$ 2 cœurs, d'où \code{defaultParallelism = 4}) :
+  exécutent les tâches, gardent le cache et gèrent les fichiers de shuffle. 8 tâches de test se répartissent 4 / 4.
+\item \textbf{SparkContext} — créé par la SparkSession : connexion au cluster, création des RDD, broadcasts, accumulateurs et
+  configuration (accès S3A à MinIO).
+\end{itemize}
+
+\subsection{Deux limites de MapReduce corrigées par Spark}
+\begin{tcbraster}[raster columns=2,raster equal height,raster column skip=3mm]
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=3.5mm,right=3.5mm,top=2.5mm,bottom=2.5mm]
+{\color{emsigreen}\faHdd}\enspace\textbf{Écriture sur disque entre chaque étape.} Chaque étape MapReduce est un job qui relit et
+réécrit HDFS. Spark compile toute notre chaîne (lecture, filtre, agrégats, jointure, écriture) en un DAG exécuté en mémoire et peut
+mettre un jeu de données en cache : $\times$\GainCache\ mesuré en Partie 2, bien plus pour les algorithmes itératifs de la Partie 6.
+\end{tcolorbox}
+\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=3.5mm,right=3.5mm,top=2.5mm,bottom=2.5mm]
+{\color{emsigreen}\faStopwatch}\enspace\textbf{Traitement par lots uniquement.} MapReduce ne traite que des jeux finis, avec une
+forte latence. SahlPay veut des KPI par ville sur 10 minutes alimentés par Kafka : Structured Streaming les calcule en
+micro-batchs avec le même moteur et la même API DataFrame (Parties 4–5).
+\end{tcolorbox}
+\end{tcbraster}
+
+% ============================================================== 3. PARTIE 2
+\section{Partie 2 — Traitement batch avec les RDD}
+\begin{pycode}
+events = sc.textFile("s3a://lake/bronze/history/transactions_history.jsonl", 4).map(json.loads)
+completed = events.filter(lambda e: e["status"] == "COMPLETED")                       # étroite
+montant_par_ville = completed.map(lambda e: (e["city"], e["amount_mad"])).reduceByKey(add)   # large
+somme_nb = completed.map(lambda e: (e["city"], (e["amount_mad"], 1))).reduceByKey(lambda a, b: (a[0]+b[0], a[1]+b[1]))
+top5 = completed.filter(lambda e: e["type"] == "P2M").map(lambda e: (e["payee_id"], 1)) \
+                .reduceByKey(add).takeOrdered(5, key=lambda kv: (-kv[1], kv[0]))
+\end{pycode}
+\begin{minipage}[c]{0.52\linewidth}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}lRrR@{}}
+\headrow \thead{Ville} & \thead{Total (MAD)} & \thead{Tx} & \thead{Moyenne} \\
+\input{generated/table_villes.tex}
+\end{tabularx}
+\end{tablecard}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\linewidth}\centering
+{\small\bfseries Montant encaissé par ville}\par{\scriptsize\color{muted}MAD, \NbCompleted\ événements COMPLETED (données brutes)}\par\vspace{1.5mm}
+\resizebox{\linewidth}{!}{\input{generated/chart_villes.tex}}\par\vspace{2mm}
+\begin{callout}[left=12mm,top=2mm,bottom=2mm]{emsigreen}{\faChartBar}
+\small \VilleTop\ : \PartCasa\,\% des \TotalEncaisseRond\ MAD. Moyenne calculée en un seul passage (somme, nombre) ;
+\code{aggregateByKey} donne les mêmes valeurs.
+\end{callout}
+\end{minipage}
+
+\textbf{Top 5 des commerçants} (\code{takeOrdered} : top 5 par partition puis fusion sur le driver, sans tri global ni shuffle
+supplémentaire, contrairement à \code{sortBy} + \code{take}) : tous à Tanger, où peu de commerçants (21) servent une clientèle
+importante.
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}p{1.9cm}Lp{2.1cm}p{2.5cm}r@{}}
+\headrow \thead{Commerçant} & \thead{Nom} & \thead{Ville} & \thead{Catégorie} & \thead{Paiements validés} \\
+\input{generated/table_top5.tex}
+\end{tabularx}
+\end{tablecard}
+
+\subsection{Lineage, DAG et shuffle}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{6.4}{7.6}\selectfont\color{white!90!black}}]{montant\_par\_ville.toDebugString()}{generated/lineage.txt}
+Le préfixe \code{(4)} donne le nombre de partitions ; le décrochage \code{+-} marque la frontière de shuffle. \code{textFile},
+\code{map}, \code{filter}, \code{mapValues} sont des transformations \emph{lazy} à dépendance étroite, enchaînées dans un même stage ;
+\code{reduceByKey}, \code{aggregateByKey}, \code{sortBy} sont des transformations à dépendance large (shuffle, nouveau stage) ;
+\code{count}, \code{take}, \code{collect}, \code{countByValue}, \code{takeOrdered} sont des \textbf{actions} qui déclenchent un job.
+
+\capture[0.8\linewidth]{p2_dag_job_reduceByKey.png}{Spark UI, job \JobId\ « montant total par ville » : DAG à \textbf{\NbStages\ stages}.}{fig:dag}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}lLrrrr@{}}
+\headrow \thead{Stage} & \thead{Opération finale} & \thead{Tâches} & \thead{Entrée lue} & \thead{Shuffle écrit} & \thead{Shuffle lu} \\
+\input{generated/table_stages.tex}
+\end{tabularx}
+\end{tablecard}
+\textbf{Stages et shuffle.} \code{reduceByKey} doit réunir toutes les valeurs d'une même ville dans la même partition : c'est une
+dépendance large qui impose un shuffle et sépare les deux stages. Grâce au \emph{map-side combine}, seuls \ShuffleBytes\ octets de
+sommes partielles traversent le réseau au lieu des \NbCompleted\ événements. \textbf{Tolérance aux pannes :} un RDD est immuable
+et connaît son lineage ; si un executor tombe, Spark recalcule uniquement les partitions perdues en rejouant la chaîne sur les blocs
+d'origine relus dans MinIO, sans répliquer les données intermédiaires. \textbf{Mesures :} \TJobQ\ s au premier passage,
+\TSansCache\ s sans cache, \TAvecCache\ s avec \code{cache()}. \textbf{Qualité :} \DupCompleted\ événements COMPLETED sont en double
+(environ 2\,\% de surestimation), corrigés en Partie 3.
+
+% ============================================================== 4. PARTIE 3
+\section{Partie 3 — Spark SQL et DataFrames}
+\textbf{Schéma explicite et équivalence des API.} Les deux fichiers sont lus avec un \code{StructType} (pas de job d'inférence,
+\code{amount\_mad} en \code{double}, \code{event\_time} en \code{timestamp}). Le montant par ville calculé avec l'API DataFrame
+(\code{filter}, \code{groupBy}, \code{agg}) puis en SQL (\code{createOrReplaceTempView} + \code{spark.sql}) est \textbf{identique}
+à celui des RDD, et les plans optimisés DataFrame et SQL sont identiques : deux syntaxes pour la même requête Catalyst.
+
+\textbf{Nettoyage et jointure.} \code{dropDuplicates(["tx\_id", "status"])} et des contrôles de validité ramènent \NbBrut\ événements à
+\NbClean. Les paiements P2M validés sont joints aux 300 commerçants (aucun orphelin) — montant encaissé en milliers de MAD :
+\begin{tablecard}[fontupper=\scriptsize,left=1.5mm,right=1.5mm]
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}lRRRRRRRRRRR@{}}
+\headrow \thead{Catégorie} & \thead{Casa.} & \thead{Rabat} & \thead{Marrak.} & \thead{Fes} & \thead{Tanger} & \thead{Agadir} & \thead{Meknes} & \thead{Oujda} & \thead{Kenitra} & \thead{Tetouan} & \thead{Total} \\
+\input{generated/table_pivot.tex}
+\end{tabularx}
+\end{tablecard}
+
+\subsection{UDF \code{amount\_band} contre \code{when/otherwise}}
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\begin{pycode}
+@F.udf(returnType=StringType())
+def amount_band(amount_mad):
+    if amount_mad is None: return None
+    if amount_mad < 50: return "micro"
+    if amount_mad <= 2000: return "standard"
+    return "eleve"
+# version native, sans UDF
+band = (F.when(F.col("amount_mad") < 50, "micro")
+         .when(F.col("amount_mad") <= 2000, "standard")
+         .when(F.col("amount_mad") > 2000, "eleve"))
+\end{pycode}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}lLrrR@{}}
+\headrow \thead{Tranche} & \thead{Seuils} & \thead{Tx} & \thead{Part} & \thead{MAD} \\
+\input{generated/table_bandes.tex}
+\end{tabularx}
+\end{tablecard}
+\centering{\small\bfseries Temps médian du calcul des tranches}\par{\scriptsize\color{muted}\NbLignesUdf\ lignes, 5 essais après préchauffage}\par\vspace{1mm}
+\resizebox{0.95\linewidth}{!}{\input{generated/chart_udf.tex}}
+\end{minipage}
+Résultats identiques sur toutes les lignes ; la version native est \textbf{\GainUdf\ fois plus rapide} : (1) le \code{CASE WHEN}
+reste dans la JVM, alors que la UDF envoie chaque ligne à un processus Python (\emph{pickle}) ; (2) Catalyst voit l'expression, alors
+qu'une UDF est une boîte noire ; (3) Tungsten la compile (\emph{whole-stage codegen}, \code{*(1)}), tandis que le nœud
+\code{BatchEvalPython} de la UDF casse ce pipeline.
+
+\subsection{Couche Silver en Parquet}
+\begin{minipage}[c]{0.45\linewidth}
+\shot{p3_minio_silver_partitions.png}
+\captionof{figure}{Partitions \code{city=…} de la couche Silver.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.52\linewidth}
+Le résultat nettoyé, enrichi de \code{event\_date}, \code{amount\_band} et de la catégorie du commerçant, est écrit dans
+\code{lake/silver/transactions\_history/}, partitionné par \code{city} (\code{repartition("city")} : un fichier par ville).
+10 fichiers Snappy, environ 1,1 Mio contre 11,4 Mio de JSON ; \NbClean\ lignes relues. Un filtre sur la ville ne lit qu'un
+dossier grâce à l'élagage de partitions :
+\begin{terminal}{explain()}
+FileScan parquet [status,city] ...
+  PartitionFilters: [isnotnull(city), (city = Rabat)]
+\end{terminal}
+\end{minipage}
+
+\subsection{\code{explain(True)} et stratégie de jointure}
+\begin{minipage}[t]{0.62\linewidth}\vspace{0pt}
+\begin{itemize}
+\item \textbf{Plans logiques \emph{parsed} et \emph{analyzed}} : \code{Relation json} $\rightarrow$ \code{Filter} $\rightarrow$
+  \code{Deduplicate} $\rightarrow$ \code{Filter} P2M/COMPLETED $\rightarrow$ \code{Join Inner} $\rightarrow$ \code{Aggregate}
+  $\rightarrow$ \code{Sort} ; l'analyse résout colonnes et types.
+\item \textbf{Plan optimisé (Catalyst)} : \code{status = COMPLETED} est poussé sous le dédoublonnage (c'est une de ses clés) ;
+  \code{type = P2M} reste au-dessus ; le \code{Deduplicate} devient un \code{Aggregate} sur (\code{tx\_id}, \code{status}) ;
+  colonnes inutiles supprimées, filtres \code{isnotnull} ajoutés sur les clés de jointure.
+\item \textbf{Plan physique} : \code{FileScan json} avec \code{PushedFilters} et \code{ReadSchema} réduit (15\,407 lignes lues) ;
+  \code{SortAggregate} et \code{Exchange hashpartitioning(tx\_id, status)} pour le dédoublonnage ;
+  \textbf{\code{BroadcastHashJoin … BuildRight}} ; agrégation partielle, \code{Exchange}, agrégation finale ; tri.
+  Blocs \code{*(n)} compilés par Tungsten ; AQE fusionne les petites partitions. Sortie complète en annexe.
+\end{itemize}
+\textbf{Stratégie physique.} Le référentiel (300 lignes, 43 Kio) est sous \code{spark.sql.autoBroadcastJoinThreshold} (10 Mio) :
+\textbf{BroadcastHashJoin}, la petite table est copiée sur chaque executor et la grande n'est pas redistribuée. Avec le seuil à
+\code{-1}, Spark passe en \textbf{SortMergeJoin} ; sur notre volume les temps restent proches (\TBhj\ s contre \TSmj\ s).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\linewidth}\vspace{0pt}
+\shot{p3_sql_plan_jointure_zoom.png}
+\captionof{figure}{DAG de la requête (onglet SQL) : 10\,503 paiements joints aux 300 commerçants diffusés.}
+\end{minipage}
+
+\subsection{RDD, DataFrame et Dataset}
+\begin{tablecard}[fontupper=\footnotesize]
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}LLL@{}}
+\headrow & \thead{RDD} & \thead{DataFrame} & \thead{Dataset} \\
+\textbf{Typage} & objets sans schéma ; typés à la compilation en Scala & lignes \code{Row} avec schéma, vérifié à l'analyse & typé à la compilation + schéma ; Scala/Java \\ \hline
+\textbf{Optimisation} & aucune : lambdas opaques & Catalyst + Tungsten & Catalyst + Tungsten (encodeurs) \\ \hline
+\textbf{En PySpark} & lambdas dans des processus Python & exécution dans la JVM & indisponible (DataFrame = \code{Dataset[Row]}) \\ \hline
+\textbf{Mesure} & \TRdd\ s & \TDf\ s (SQL \TSql\ s, Parquet \TParquet\ s) & -- \\
+\end{tabularx}
+\end{tablecard}
+\begin{minipage}[c]{0.44\linewidth}\centering
+\resizebox{0.95\linewidth}{!}{\input{generated/chart_bench.tex}}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.53\linewidth}
+Même calcul, médiane de 5 essais : le DataFrame est \textbf{\GainDf\ fois} plus rapide que le RDD et le SQL \GainSql\ fois. Le RDD parse
+le JSON et exécute ses lambdas en Python ; le DataFrame lit le JSON dans la JVM, filtre dès la lecture et agrège en code généré.
+Le Parquet lit dix fois moins d'octets mais paie ici l'ouverture de 10 petits fichiers sur S3.
+\end{minipage}
+
+% ============================================================== 5. CONCLUSION
+\section{Conclusion}
+Le Jalon 1 livre une plateforme Docker reproductible (Kafka, Spark 3.5 avec 2 Workers, MinIO, Jupyter) et une chaîne batch complète,
+du fichier brut à une couche Silver partitionnée, analysée avec les RDD puis avec Spark SQL : résultats identiques, DataFrame
+$\times$\GainDf\ plus rapide, UDF Python évitée ($\times$\GainUdf). L'image Spark intègre déjà Kafka et Delta Lake : le Jalon 2
+(20/12/2026) branchera Structured Streaming, la couche Gold et l'analyse de graphes. Code et notebooks : \code{\depot}.
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{5.9}{7}\selectfont\color{white!90!black}}]{mc ls --recursive local/lake/}{generated/mc_ls.txt}
+
+% ============================================================== ANNEXE
+\appendix
+\section{Sortie de \code{explain(True)} (jointure de la Partie 3)}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{4.9}{5.75}\selectfont\color{white!90!black}},breakable]{par\_categorie\_ville.explain(True)}{generated/explain.txt}
+
+\end{document}

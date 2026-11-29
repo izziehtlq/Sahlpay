@@ -1,0 +1,46 @@
+% ============================================================== PAGE DE GARDE
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % formes arrondies décoratives
+  \fill[emsigreen!7] ([xshift=-2.2cm,yshift=2.4cm]current page.north east) circle (7.4cm);
+  \fill[emsigreen!13] ([xshift=-0.6cm,yshift=0.9cm]current page.north east) circle (3.4cm);
+  \fill[emsigray!6] ([xshift=1.8cm,yshift=-1.4cm]current page.south west) circle (5.6cm);
+  \fill[emsigreen!10] ([xshift=-1.6cm,yshift=1.9cm]current page.south east) circle (2.6cm);
+  \fill[emsiorange] ([xshift=-5.05cm,yshift=-8.3cm]current page.north east) circle (0.16cm);
+  % logo officiel EMSI
+  \node[anchor=north west] at ([xshift=1.9cm,yshift=-1.7cm]current page.north west) {\includegraphics[width=8.4cm]{emsi-logo.png}};
+  % pastille de l'année universitaire
+  \node[anchor=north east,fill=white,draw=emsigreen!40,rounded corners=3.2mm,inner xsep=3.4mm,inner ysep=2mm,font=\small\bfseries\color{emsidark}]
+    at ([xshift=-1.9cm,yshift=-2.1cm]current page.north east) {\faCalendar\enspace Année universitaire \annee};
+  % bloc titre
+  \node[anchor=north west,text width=16.4cm,align=left] at ([xshift=1.95cm,yshift=-6.7cm]current page.north west) {%
+    {\small\bfseries\color{emsigreen}\addfontfeature{LetterSpace=12}\MakeUppercase{\cours}}\par\vspace{4mm}
+    {\fontsize{29}{34}\selectfont\bfseries\color{ink}Plateforme Big Data pour\\un portefeuille mobile}\par\vspace{4mm}
+    {\Large\color{emsigray}SahlPay.ma — suivi des paiements en temps réel\\et détection de fraude}\par\vspace{7mm}
+    \tikz\node[fill=emsigreen,text=white,rounded corners=3.5mm,inner xsep=4mm,inner ysep=2.4mm,font=\normalsize\bfseries]{\faFile\enspace\typeRapport};\par\vspace{5mm}
+    \chip{\faBolt\ Apache Spark 3.5}\ \chip{\faStream\ Apache Kafka}\ \chip{\faDatabase\ MinIO (S3)}\ \chip{\faDocker\ Docker Compose}\ \chip{\faPython\ PySpark}};
+  % mini-schéma de la chaîne
+  \begin{scope}[shift={([xshift=2.6cm,yshift=-17.4cm]current page.north west)}]
+    \foreach \i/\ic/\t/\bg/\fg in {0/\faMobile/Paiements/white/emsigreen,1/\faStream/Kafka/white/emsigreen,2/\faBolt/Spark/emsigreen/white,3/\faDatabase/Data lake/white/emsigreen,4/\faChartBar/Indicateurs/white/emsigreen}{
+      \node[circle,fill=\bg,draw=emsigreen!45,line width=0.8pt,minimum size=1.35cm,text=\fg,font=\Large] (c\i) at (\i*3.55,0) {\ic};
+      \node[font=\scriptsize,text=muted,below=1.5mm of c\i] {\t};}
+    \foreach \i/\j in {0/1,1/2,2/3,3/4}{\draw[arr,draw=emsigreen!55] (c\i) -- (c\j);}
+  \end{scope}
+  % cartes d'informations
+  \node[anchor=south west,inner sep=0pt] at ([xshift=1.95cm,yshift=2.2cm]current page.south west) {%
+    \begin{tcbraster}[raster columns=3,raster equal height,raster column skip=4mm,raster width=17.1cm]
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faUsers\enspace RÉALISÉ PAR}\par\vspace{2mm}
+        {\large\bfseries \etudiantA}\par\vspace{0.5mm}{\large\bfseries \etudiantB}\end{tcolorbox}
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faChalkboardTeacher\enspace ENCADRÉ PAR}\par\vspace{2mm}
+        {\large\bfseries \professeur}\par\vspace{0.5mm}{\small\color{muted}\cours}\end{tcolorbox}
+      \begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=white,drop fuzzy shadow={black!40},left=4mm,top=3.5mm,bottom=3.5mm]
+        {\footnotesize\bfseries\color{emsigreen}\faGraduationCap\enspace CLASSE}\par\vspace{2mm}
+        {\large\bfseries \classe}\par\vspace{0.5mm}{\small\color{muted}Rendu le \daterendu}\end{tcolorbox}
+    \end{tcbraster}};
+  \node[anchor=south west,font=\scriptsize\color{muted}] at ([xshift=1.95cm,yshift=1.1cm]current page.south west)
+    {École Marocaine des Sciences de l'Ingénieur — Membre de Honoris United Universities\quad·\quad\faGithub\ \depot};
+\end{tikzpicture}
+\end{titlepage}

@@ -27,8 +27,9 @@ producer.py ──► Kafka (topic transactions, 3 partitions) ──► Spark S
 | `notebooks/02_partie2_rdd.ipynb` | Partie 2 : RDD (`filter`, `reduceByKey`, `aggregateByKey`, `takeOrdered`, lineage, stages) |
 | `notebooks/03_partie3_sparksql.ipynb` | Partie 3 : schémas explicites, DataFrame/SQL, jointure, UDF, Parquet Silver, `explain(True)`, comparatif |
 | `results/` | mesures et sorties brutes produites par les notebooks (JSON, `explain`, `mc ls`, topic Kafka) |
-| `rapport/Rapport_SahlPay_Jalon1.pdf` | **rapport du Jalon 1** (LaTeX) : page de garde EMSI, schémas, tableaux, captures |
-| `rapport/latex/` | sources du rapport : `rapport.tex`, `generate_tex.py` (tableaux, graphiques et valeurs générés depuis `results/`), logo EMSI |
+| `rapport/Rapport_SahlPay_Jalon1_10pages.pdf` | **rapport du Jalon 1 à rendre** (10 pages, limite du sujet) : page de garde EMSI, schémas, tableaux, captures obligatoires |
+| `rapport/Rapport_SahlPay_Jalon1_complet.pdf` | version complète (28 pages) : tous les schémas et toutes les captures d'écran |
+| `rapport/latex/` | sources LaTeX : `rapport_court.tex` (10 pages), `rapport.tex` (complète), `preambule.tex` et `pagegarde.tex` communs, `generate_tex.py` (tableaux, graphiques et valeurs générés depuis `results/`), logo EMSI |
 | `rapport/captures/` | captures d'écran : Spark Master / Worker UI, History Server, JupyterLab, console MinIO, DAG, plan SQL |
 | `presentation/` | **présentation PowerPoint** du Jalon 1 (`.pptx`, avec notes de l'orateur) et son export PDF |
 
@@ -118,10 +119,11 @@ graphiques et chiffres sont générés depuis `results/`, donc toujours cohéren
 ```bash
 python rapport/latex/generate_tex.py          # régénère rapport/latex/generated/ depuis results/
 cd rapport/latex
-tectonic -X compile rapport.tex               # ou : xelatex rapport.tex (deux passes) avec TeX Live / MiKTeX
+tectonic -X compile rapport_court.tex         # version 10 pages (ou : xelatex, deux passes)
+tectonic -X compile rapport.tex               # version complète
 ```
 
-Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `rapport.tex`.
+Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `preambule.tex`.
 
 ### Présentation
 

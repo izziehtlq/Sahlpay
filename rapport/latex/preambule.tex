@@ -1,0 +1,166 @@
+% Style commun aux deux versions du rapport (complète et 10 pages).
+
+% ============================================================== informations de la page de garde
+\newcommand{\professeur}{Pr.~[Nom du professeur]}
+\newcommand{\etudiantA}{Hatim LIQ}
+\newcommand{\etudiantB}{Yasser ETEBBAI}
+\newcommand{\classe}{5IASD3}
+\newcommand{\annee}{2026--2027}
+\newcommand{\cours}{Écosystème Big Data 2}
+\newcommand{\daterendu}{29 novembre 2026}
+\newcommand{\depot}{github.com/izziehtlq/Sahlpay}
+
+% ============================================================== paquets
+\usepackage[a4paper,top=2.6cm,bottom=2.4cm,left=2.1cm,right=2.1cm,headheight=1.25cm,headsep=0.55cm,footskip=1.15cm]{geometry}
+\usepackage[french]{babel}
+\frenchsetup{SmallCapsFigTabCaptions=false}
+\usepackage[sfdefault,lining]{FiraSans}
+\usepackage[scale=0.86]{FiraMono}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,colortbl,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec,titletoc}
+\usepackage{fancyhdr}
+\usepackage{caption,subcaption}
+\usepackage{listings}
+\usepackage{csquotes}
+\usepackage[section]{placeins}
+\usepackage{needspace}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,shadows.blur,backgrounds,fit}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{img/}{../captures/}}
+\input{generated/values.tex}
+
+% ============================================================== couleurs (charte EMSI)
+\definecolor{emsigreen}{HTML}{0C9347}
+\definecolor{emsidark}{HTML}{08703A}
+\definecolor{emsigray}{HTML}{4F5253}
+\definecolor{emsiorange}{HTML}{D84B28}
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{soft}{HTML}{F3F6F4}
+\definecolor{line}{HTML}{E1E7E3}
+\definecolor{termbg}{HTML}{1F252B}
+\definecolor{bronze}{HTML}{B9772E}
+\definecolor{silver}{HTML}{7C8792}
+\definecolor{gold}{HTML}{C59A12}
+\color{ink}
+
+% ============================================================== mise en page générale
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.07}
+\setlist{itemsep=0.25em,topsep=0.2em,leftmargin=1.3em}
+\setlist[itemize]{label={\color{emsigreen}\textbullet}}
+\setlist[enumerate]{label={\color{emsigreen}\bfseries\arabic*.}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\arrayrulecolor{line}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}\renewcommand{\contentsname}{Sommaire}}
+
+\titleformat{\section}[hang]{\LARGE\bfseries\color{ink}}
+  {\tikz[baseline=(n.base)]\node[fill=emsigreen,text=white,rounded corners=2.6mm,minimum width=10.5mm,minimum height=9.5mm,font=\Large\bfseries](n){\thesection};}{0.7em}{}
+\titlespacing*{\section}{0pt}{0.6em}{0.9em}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\textcolor{emsigreen}{\thesubsection}}{0.7em}{}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
+\newcommand{\sectionbreak}{\needspace{16\baselineskip}}
+
+\titlecontents{section}[0pt]{\vspace{0.45em}\normalsize\bfseries}
+  {\tikz[baseline=(n.base)]\node[fill=emsigreen,text=white,rounded corners=1.6mm,minimum width=7.5mm,inner sep=1.2mm,font=\small\bfseries](n){\thecontentslabel};\hspace{0.8em}}
+  {\hspace*{3.2em}}{\hfill\contentspage}
+\titlecontents{subsection}[3.25em]{\vspace{0.02em}\small}
+  {\textcolor{emsigreen}{\thecontentslabel}\hspace{0.7em}}{}{\titlerule*[0.7pc]{\textcolor{line}{.}}\contentspage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\raisebox{-0.3\height}{\includegraphics[height=0.78cm]{emsi-logo.png}}}
+\fancyhead[R]{\small\color{muted}\cours\enspace\textcolor{line}{|}\enspace SahlPay — Jalon 1}
+\fancyfoot[L]{\small\color{muted}\etudiantA\ \& \etudiantB\enspace·\enspace\classe}
+\fancyfoot[R]{\tikz[baseline=(p.base)]\node[fill=emsigreen!12,text=emsidark,rounded corners=1.8mm,inner xsep=2.6mm,inner ysep=1.1mm,font=\small\bfseries](p){\thepage};}
+
+\DeclareCaptionLabelSeparator{point}{\enskip·\enskip}
+\captionsetup{font=small,labelfont={bf,color=emsidark},textfont={color=muted},labelsep=point,justification=centering,skip=6pt}
+\captionsetup[sub]{font=footnotesize,skip=4pt}
+
+% ============================================================== composants « arrondis »
+\newcommand{\code}[1]{{\ttfamily\color{emsidark}#1}}
+\newcommand{\chip}[2][emsigreen]{\tikz[baseline=(c.base)]\node[fill=white,draw=#1!40,rounded corners=2mm,inner xsep=1.7mm,inner ysep=0.9mm,font=\scriptsize\color{#1!80!black}](c){#2};}
+\newcommand{\thead}[1]{\textbf{\color{emsidark}#1}}
+\newcommand{\headrow}{\rowcolor{emsigreen!9}}
+
+\newtcolorbox{callout}[3][]{enhanced,arc=3.5mm,boxrule=0pt,colback=#2!8,left=14mm,right=4.5mm,top=3mm,bottom=3mm,
+  before skip=0.8em,after skip=0.8em,
+  overlay={\node[circle,fill=#2,text=white,minimum size=8mm,font=\small] at ([xshift=7.2mm,yshift=-7.5mm]frame.north west) {#3};},#1}
+
+\newtcolorbox{tablecard}[1][]{enhanced,arc=3.5mm,boxrule=0.5pt,colframe=line,colback=white,left=2mm,right=2mm,top=1.3mm,bottom=1.3mm,
+  before skip=0.5em,after skip=0.7em,fontupper=\small,before upper={\renewcommand{\arraystretch}{1.3}},#1}
+
+\newcommand{\statcard}[3]{\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,halign=left,left=3.5mm,right=3mm,top=3mm,bottom=3mm]
+  {\color{emsigreen}\large #1}\par\vspace{1.2mm}{\fontsize{18}{21}\selectfont\bfseries\color{ink}#2}\par\vspace{0.8mm}{\footnotesize\color{muted}#3}\end{tcolorbox}}
+
+\newcommand{\partcard}[2]{\begin{tcolorbox}[enhanced,arc=5mm,boxrule=0pt,colback=emsigreen!8,left=6mm,right=6mm,top=4mm,bottom=4mm,after skip=1em,
+  underlay={\begin{tcbclipinterior}\fill[emsigreen!10] ([xshift=-1.4cm,yshift=1.2cm]interior.north east) circle (2.8cm);\fill[emsigreen!14] ([xshift=-0.4cm,yshift=-0.9cm]interior.north east) circle (1.1cm);\end{tcbclipinterior}}]
+  \begin{minipage}[t]{0.6\linewidth}{\small\bfseries\color{emsidark}\faBullseye\enspace OBJECTIF}\par\vspace{1mm}#1\end{minipage}\hfill
+  \begin{minipage}[t]{0.35\linewidth}{\small\bfseries\color{emsidark}\faTags\enspace NOTIONS ÉVALUÉES}\par\vspace{1.5mm}#2\end{minipage}\end{tcolorbox}}
+
+% captures d'écran : coins arrondis, liseré et ombre douce
+\newsavebox{\shotbox}
+\newcommand{\shot}[2][\linewidth]{\sbox{\shotbox}{\includegraphics[width=#1]{#2}}%
+  \begin{tikzpicture}
+    \path[blur shadow={shadow blur steps=10,shadow xshift=0.3mm,shadow yshift=-0.6mm,shadow opacity=25},rounded corners=2.6mm] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+    \begin{scope}\clip[rounded corners=2.6mm] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+      \node[anchor=south west,inner sep=0pt] at (0,0) {\usebox{\shotbox}};\end{scope}
+    \draw[rounded corners=2.6mm,black!13,line width=0.5pt] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+  \end{tikzpicture}}
+\newcommand{\capture}[4][\linewidth]{\begin{figure}[htbp]\centering\shot[#1]{#2}\caption{#3}\label{#4}\end{figure}}
+
+% listings : code Python clair, terminal sombre
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,upquote=true,tabsize=4}
+\lstdefinestyle{py}{style=base,language=Python,keywordstyle=\color{emsidark}\bfseries,commentstyle=\color{muted}\itshape,stringstyle=\color{emsiorange!90!black},morekeywords={True,False,None}}
+\lstdefinestyle{plain}{style=base,keywordstyle=\color{emsidark}\bfseries,commentstyle=\color{muted}\itshape}
+\lstdefinestyle{term}{style=base,basicstyle=\ttfamily\scriptsize\color{white!90!black}}
+\tcbset{termwin/.style={enhanced,listing only,arc=3mm,boxrule=0pt,colback=termbg,left=3.5mm,right=3mm,top=8mm,bottom=2.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=term},
+  overlay={\fill[emsiorange] ([xshift=5mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \fill[yellow!75!orange] ([xshift=9.3mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \fill[emsigreen] ([xshift=13.6mm,yshift=-4mm]frame.north west) circle (1.25mm);
+           \node[anchor=west,font=\scriptsize\ttfamily,text=white!55!black] at ([xshift=18mm,yshift=-4mm]frame.north west) {\tcbtermtitle};}}}
+\newcommand{\tcbtermtitle}{}
+\newtcblisting{pycode}[1][]{enhanced,listing only,arc=3mm,boxrule=0pt,colback=soft,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=py},#1}
+\newtcblisting{confcode}[1][]{enhanced,listing only,arc=3mm,boxrule=0pt,colback=soft,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,
+  before skip=0.6em,after skip=0.8em,listing options={style=plain},#1}
+\newtcblisting{terminal}[2][]{termwin,code={\renewcommand{\tcbtermtitle}{#2}},#1}
+\newtcbinputlisting{\terminalfile}[3][]{termwin,listing file={#3},code={\renewcommand{\tcbtermtitle}{#2}},#1}
+
+% styles TikZ : schémas et graphiques
+\tikzset{
+  box/.style={rounded corners=2.6mm,draw=#1!50,fill=#1!8,line width=0.6pt,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm,text=ink},
+  box/.default=emsigreen,
+  filled/.style={rounded corners=2.6mm,fill=#1,text=white,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm},
+  filled/.default=emsigreen,
+  arr/.style={-{Stealth[length=2.4mm,width=1.8mm]},line width=0.7pt,draw=emsigray!75},
+  futur/.style={arr,dashed,draw=emsigray!45},
+  zone/.style={rounded corners=4mm,draw=#1!30,fill=#1!3,line width=0.6pt},
+  zone/.default=emsigray,
+  lbl/.style={font=\scriptsize,text=muted,inner sep=1.2pt},
+  stepn/.style={circle,fill=emsiorange,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=4.6mm},
+  part/.style={rounded corners=1.4mm,fill=#1!14,draw=#1!45,line width=0.5pt,minimum width=1.75cm,minimum height=0.52cm,font=\scriptsize},
+  part/.default=emsigreen,
+  vol/.style={cylinder,shape border rotate=90,aspect=0.22,draw=emsigray!50,fill=emsigray!8,minimum width=1.9cm,minimum height=0.95cm,align=center,font=\scriptsize},
+  chartbar/.style={fill=emsigreen},
+  chartgrid/.style={draw=black!10,line width=0.4pt},
+  chartaxis/.style={draw=black!30,line width=0.5pt},
+  charttick/.style={font=\scriptsize,text=muted},
+  chartlabel/.style={font=\footnotesize,text=ink},
+  chartvalue/.style={font=\scriptsize,text=ink},
+}
+
+% ==============================================================================================

@@ -1,0 +1,34 @@
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % hôte
+  \node[box=emsigray,minimum width=16.6cm,minimum height=0.95cm,font=\footnotesize] (host) at (8.3,0)
+    {\faDesktop\enspace\textbf{Poste Windows (hôte)}\enspace —\enspace \code{producer.py}\enspace·\enspace navigateur : Spark UI :8090, JupyterLab :8888, MinIO :9001, History :18080};
+  % zone Docker (titre en bas pour laisser le haut aux flux)
+  \node[zone=emsigreen,minimum width=16.6cm,minimum height=9.0cm,anchor=north] (dz) at (8.3,-0.8) {};
+  \node[anchor=south west,font=\scriptsize\bfseries,text=emsidark] at ([xshift=3mm,yshift=2mm]dz.south west) {\faDocker\enspace Docker Compose · projet \code{sahlpay} · réseau \code{sahlpay\_default}};
+  % colonne A : driver, journal d'événements, history server
+  \node[filled,text width=3.4cm] (jup) at (2.15,-2.7) {\faPython\enspace\textbf{jupyter}\\\textbf{Driver PySpark}\\JupyterLab :8888\\Spark UI :4040};
+  \node[vol] (ev) at (2.15,-5.05) {spark-events};
+  \node[box,text width=3.4cm] (hist) at (2.15,-7.3) {\faHistory\enspace\textbf{spark-history}\\DAG des applications\\UI :18080};
+  % colonne B : master + 2 workers
+  \node[box,text width=3.9cm] (mas) at (8.15,-2.7) {\faServer\enspace\textbf{spark-master}\\Cluster Manager\\standalone\\\code{spark://spark-master:7077}};
+  \foreach \w/\x/\n in {w1/6.3/1,w2/10.0/2}{
+    \node[box=emsigray,minimum width=3.4cm,minimum height=2.75cm] (\w) at (\x,-6.6) {};
+    \node[font=\scriptsize,anchor=north,align=center] at ([yshift=-1.3mm]\w.north) {\faServer\ \textbf{spark-worker-\n}\\2 cœurs · 1 Go};
+    \node[filled,text width=2.45cm,font=\scriptsize] at ([yshift=-4.6mm]\w.center) {\textbf{Executor}\\tâches · cache\\shuffle};}
+  % colonne C : kafka, minio
+  \node[box,text width=3.3cm] (kaf) at (14.35,-2.7) {\faStream\enspace\textbf{kafka} (KRaft)\\topic \code{transactions}\\3 partitions\\:9092 (hôte)\\:29092 (réseau)};
+  \node[font=\scriptsize,text=muted] at (14.35,-4.15) {\code{kafka-init} : crée le topic};
+  \node[box,text width=3.3cm] (min) at (14.35,-6.6) {\faDatabase\enspace\textbf{minio}\\bucket \code{lake} (S3)\\API :9000\\console :9001};
+  \node[font=\scriptsize,text=muted] at (14.35,-7.95) {\code{minio-init} : crée le bucket};
+  \node[vol,minimum height=0.8cm] (mv) at (14.35,-8.85) {minio-data};
+  % flux
+  \draw[arr] (jup) -- node[lbl,above]{enregistrement} node[lbl,below]{:7077} (mas);
+  \draw[arr] (mas.south) -- ++(0,-0.62) -| (w1.north);
+  \draw[arr] (mas.south) -- ++(0,-0.62) -| node[lbl,pos=0.25,below]{lance les executors} (w2.north);
+  \draw[arr,{Stealth[length=2.4mm,width=1.8mm]}-{Stealth[length=2.4mm,width=1.8mm]}] ([yshift=-4mm]jup.east) -| node[lbl,pos=0.86,right,align=left]{tâches /\\résultats} ([xshift=-1.05cm]w1.north);
+  \draw[arr] (w2.east) -- node[lbl,above]{S3A} (min.west |- w2.east);
+  \draw[arr] (jup.south) -- node[lbl,right]{journal} (ev.north);
+  \draw[arr] (hist.north) -- node[lbl,right]{lecture} (ev.south);
+  \draw[arr] ([xshift=-4mm]jup.north) -- ++(0,0.4) -| node[lbl,pos=0.25,above]{client Kafka :29092 (vérification du topic, flux au Jalon 2)} ([xshift=-6mm]kaf.north);
+  \draw[arr] ([xshift=8mm]host.south -| kaf.north) -- node[lbl,right]{:9092} ([xshift=8mm]kaf.north);
+\end{tikzpicture}
