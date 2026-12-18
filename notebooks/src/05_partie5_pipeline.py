@@ -240,7 +240,11 @@ pd.DataFrame([{"partition": p, "offset de fin Kafka": fin_kafka[p], "offset vali
 print((RESULTS / "partie5_reprise.log").read_text(encoding="utf-8"))
 
 # %%
-journal = [json.loads(l) for l in (RESULTATS / "partie5_progress.jsonl").read_text(encoding="utf-8").splitlines() if l]
+# Journal du pipeline, complété par celui de la Partie 4 : le script de la Partie 4 fait avancer la
+# même requête Bronze (même checkpoint) quand le pipeline est à l'arrêt.
+journal = [json.loads(l) for fichier in ["partie4_progress.jsonl", "partie5_progress.jsonl"]
+           for l in (RESULTATS / fichier).read_text(encoding="utf-8").splitlines() if l]
+journal = [l for l in journal if l.get("name") in controle_reprise.REQUETES]
 
 
 def ligne(l: dict) -> dict:
@@ -257,14 +261,16 @@ def ligne(l: dict) -> dict:
             "lignes_etat": sum(o.get("numRowsTotal", 0) for o in l.get("stateOperators", []))}
 
 
-lots = pd.DataFrame([ligne(l) for l in journal if "batchId" in l and l["numInputRows"] > 0])
+lots = pd.DataFrame([ligne(l) for l in journal if "batchId" in l and l["numInputRows"] > 0]) \
+    .sort_values(["requete", "batch", "horodatage"]).reset_index(drop=True)
 demarrages = pd.DataFrame([l for l in journal if l.get("evenement") == "demarrage"])
-print(f"{len(lots)} micro-batches journalisés | lancements du pipeline : {demarrages.groupby('name').size().max()}")
+n_lancements = int((demarrages.name == "silver_transactions_clean").sum())
+print(f"{len(lots)} micro-batches journalisés | lancements du pipeline : {n_lancements}")
 
 # Continuité des offsets : chaque micro-batch commence exactement là où le précédent s'est arrêté,
-# y compris d'un lancement à l'autre (après l'arrêt de 2 minutes).
+# y compris d'un lancement à l'autre (après chaque arrêt).
 continuite = []
-for requete, groupe in lots.sort_values("batch").groupby("requete"):
+for requete, groupe in lots.groupby("requete"):
     groupe = groupe.drop_duplicates("batch", keep="last")
     precedent, ruptures = None, 0
     for l in groupe.itertuples():
@@ -282,22 +288,27 @@ pd.DataFrame(continuite)
 # Autour de la reprise : dernier micro-batch avant l'arrêt, premiers après le redémarrage (requête Silver)
 silver_lots = lots[lots.requete == "silver_transactions_clean"].drop_duplicates("batch", keep="last").sort_values("batch")
 runs = list(dict.fromkeys(silver_lots.run))
-if len(runs) >= 2:
-    avant = silver_lots[silver_lots.run == runs[-2]].tail(2)
-    apres = silver_lots[silver_lots.run == runs[-1]].head(4)
-    reprise = pd.concat([avant, apres])
+normal = silver_lots.lignes_lues.median()
+bilan["reprises"] = []
+for numero, (run_avant, run_apres) in enumerate(zip(runs, runs[1:]), start=1):
+    avant = silver_lots[silver_lots.run == run_avant].tail(2)
+    apres = silver_lots[silver_lots.run == run_apres].head(4)
     arret_s = (apres.horodatage.iloc[0] - avant.horodatage.iloc[-1]).total_seconds()
-    normal = silver_lots.lignes_lues.median()
     rattrapage = apres[apres.lignes_lues > 1.5 * normal]
-    bilan["reprise"] = {"interruption_s": arret_s,
-                        "lignes_premier_batch_apres_reprise": int(apres.lignes_lues.iloc[0]),
-                        "duree_premier_batch_ms": int(apres.duree_ms.iloc[0]),
-                        "micro_batches_de_rattrapage": int(len(rattrapage)),
-                        "debit_rattrapage_lignes_s": float(apres.debit_traitement.iloc[0])}
-    print(f"Interruption mesurée entre deux micro-batches : {arret_s:.0f} s — "
-          f"premier micro-batch après reprise : {int(apres.lignes_lues.iloc[0])} lignes en "
-          f"{apres.duree_ms.iloc[0] / 1000:.1f} s")
-    display(reprise[["run", "batch", "horodatage", "lignes_lues", "duree_ms", "debut", "fin"]])
+    bilan["reprises"].append({
+        "reprise": numero, "interruption_s": arret_s,
+        "dernier_batch_avant": int(avant.batch.iloc[-1]), "offsets_avant": avant.fin.iloc[-1],
+        "premier_batch_apres": int(apres.batch.iloc[0]), "offsets_de_depart_apres": apres.debut.iloc[0],
+        "reprise_au_bon_offset": apres.debut.iloc[0] == avant.fin.iloc[-1],
+        "lignes_rattrapees": int(rattrapage.lignes_lues.sum()),
+        "micro_batches_de_rattrapage": int(len(rattrapage)),
+        "debit_rattrapage_lignes_s": float(rattrapage.debit_traitement.max()) if len(rattrapage) else None})
+    print(f"Reprise n° {numero} : {arret_s:.0f} s entre deux micro-batches — reprise au bon offset : "
+          f"{apres.debut.iloc[0] == avant.fin.iloc[-1]} — {int(rattrapage.lignes_lues.sum())} lignes rattrapées "
+          f"en {len(rattrapage)} micro-batch(es)")
+    display(pd.concat([avant, apres])[["run", "batch", "horodatage", "lignes_lues", "duree_ms", "debut", "fin"]])
+if bilan["reprises"]:
+    bilan["reprise"] = bilan["reprises"][0]              # la démonstration de 2 minutes (scripts/demo_reprise.sh)
 
 # %% [markdown]
 # ### Comptages avant et après le redémarrage : ni perte, ni doublon
@@ -353,15 +364,25 @@ pd.DataFrame(mesures)
 # %%
 # Latence : attente d'un événement entre son arrivée dans Kafka et le début du micro-batch qui le traite,
 # à laquelle s'ajoute la durée du micro-batch.
-attente = silver.select((F.col("traite_le").cast("double") - F.col("kafka_timestamp").cast("double")).alias("s"))
-q50, q95, q99 = attente.approxQuantile("s", [0.5, 0.95, 0.99], 0.001)
-duree = lots[lots.requete == "silver_transactions_clean"].duree_ms / 1000
+attente = silver.select((F.col("traite_le").cast("double") - F.col("kafka_timestamp").cast("double")).alias("s")).cache()
+# Régime établi : l'événement est pris par le micro-batch suivant (déclenchement toutes les 30 s).
+# Les événements publiés pendant un arrêt du pipeline attendent, eux, jusqu'au redémarrage.
+SEUIL_RATTRAPAGE_S = 90
+etabli = attente.filter(F.col("s") < SEUIL_RATTRAPAGE_S)
+q50, q95, q99 = etabli.approxQuantile("s", [0.5, 0.95, 0.99], 0.001)
+n_rattrapes = attente.filter(F.col("s") >= SEUIL_RATTRAPAGE_S).count()
+attente_max = attente.agg(F.max("s")).first()[0]
+duree_silver = lots[lots.requete == "silver_transactions_clean"]
+duree = duree_silver[duree_silver.lignes_lues <= 3 * duree_silver.lignes_lues.median()].duree_ms / 1000
 retard_source = silver.select((F.col("kafka_timestamp").cast("double") - F.col("event_time").cast("double")).alias("s"))
 part_retard = retard_source.filter("s > 60").count() / n_silver
 bilan["latence_silver_s"] = {"attente_p50": round(q50, 1), "attente_p95": round(q95, 1), "attente_p99": round(q99, 1),
                              "micro_batch_p50": round(centile(duree, 0.5), 1), "micro_batch_p95": round(centile(duree, 0.95), 1),
                              "bout_en_bout_p50": round(q50 + centile(duree, 0.5), 1),
-                             "bout_en_bout_p95": round(q95 + centile(duree, 0.95), 1)}
+                             "bout_en_bout_p95": round(q95 + centile(duree, 0.95), 1),
+                             "evenements_traites_en_rattrapage": n_rattrapes,
+                             "part_en_rattrapage": round(n_rattrapes / n_silver, 4),
+                             "attente_max_apres_arret": round(attente_max, 1)}
 bilan["part_evenements_en_retard_silver"] = round(part_retard, 4)
 print(json.dumps(bilan["latence_silver_s"], indent=2))
 print(f"Événements Silver arrivés avec plus d'une minute de retard : {100 * part_retard:.1f} %")

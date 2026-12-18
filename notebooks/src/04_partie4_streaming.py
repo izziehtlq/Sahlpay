@@ -126,9 +126,14 @@ bilan["bronze"] = {"messages": n_bronze, "fichiers": n_fichiers, "non_decodables
 # %% [markdown]
 # ## 4. Watermark de 10 minutes : que devient un événement en retard ?
 # Le générateur retarde environ 5 % des événements de 1 à 15 minutes. La requête de la phase C
-# garde en mémoire une fenêtre tant que le watermark n'a pas dépassé sa fin ; une ligne dont la
-# fenêtre est déjà fermée (`fin de fenêtre <= watermark`) est ignorée et comptée dans
-# `numRowsDroppedByWatermark`.
+# garde en mémoire une fenêtre tant que le watermark n'a pas dépassé sa fin ; à la fin du
+# micro-batch, les fenêtres dépassées sont retirées de l'état. Une ligne qui arrive ensuite pour
+# une fenêtre déjà retirée est ignorée et comptée dans `numRowsDroppedByWatermark`.
+#
+# La règle exacte de Spark 3.5 : dans le micro-batch *n*, une ligne est ignorée si
+# `fin de fenêtre <= watermark du micro-batch n-1` (c'est ce watermark qui a servi à retirer les
+# fenêtres de l'état). Le compteur est incrémenté **après** la pré-agrégation : il compte les
+# couples (fenêtre, ville) écartés, pas les événements.
 #
 # On le vérifie avec le journal de la requête (`results/streaming/partie4_progress.jsonl`) : chaque
 # micro-batch y note sa plage d'offsets et son watermark. On relit donc dans Kafka les messages de
@@ -136,11 +141,27 @@ bilan["bronze"] = {"messages": n_bronze, "fichiers": n_fichiers, "non_decodables
 
 # %%
 journal = [json.loads(l) for l in (RESULTATS / "partie4_progress.jsonl").read_text(encoding="utf-8").splitlines() if l]
-dernier_lancement = [l for l in journal if l.get("evenement") == "demarrage" and l.get("name") == "p4_console_watermark"][-1]
-lots = [l for l in journal if l.get("runId") == dernier_lancement["runId"] and l.get("numInputRows", 0) > 0]
+# Les deux derniers lancements de la phase C : le premier loin de toute fermeture de fenêtre, le
+# second à cheval sur la fermeture d'une fenêtre de 10 minutes.
+lancements = [l for l in journal if l.get("evenement") == "demarrage" and l.get("name") == "p4_console_watermark"][-2:]
+lots, watermarks = [], {}
+for numero, lancement in enumerate(lancements, start=1):
+    for l in journal:
+        if l.get("runId") == lancement["runId"] and "batchId" in l:
+            if (l.get("eventTime") or {}).get("watermark"):
+                watermarks[(numero, l["batchId"])] = l["eventTime"]["watermark"]
+            if l.get("numInputRows", 0) > 0:
+                lots.append({**l, "lancement": numero})
+
+
+def watermark_precedent(lancement: int, batch: int) -> str:
+    """Watermark du micro-batch précédent : celui qui a servi à purger l'état."""
+    anterieurs = [b for (n, b) in watermarks if n == lancement and b < batch]
+    return watermarks[(lancement, max(anterieurs))] if anterieurs else "1970-01-01T00:00:00.000Z"
+
 
 suivi = pd.DataFrame([{
-    "batch": l["batchId"], "lignes lues": l["numInputRows"],
+    "lancement": l["lancement"], "batch": l["batchId"], "début": l["timestamp"][11:19], "lignes lues": l["numInputRows"],
     "event_time max": l["eventTime"]["max"][11:19], "watermark": l["eventTime"]["watermark"][:19].replace("T", " "),
     "fenêtres en mémoire": l["stateOperators"][0]["numRowsTotal"],
     "ignorées (hors watermark)": l["stateOperators"][0]["numRowsDroppedByWatermark"]} for l in lots])
@@ -148,10 +169,12 @@ suivi
 
 # %%
 plages = spark.createDataFrame(
-    [(l["batchId"], l["eventTime"]["watermark"], int(p),
+    [(l["lancement"], l["batchId"], watermark_precedent(l["lancement"], l["batchId"]), l["eventTime"]["watermark"], int(p),
       int(((l["sources"][0].get("startOffset") or {}).get(TOPIC) or {}).get(p, 0)), int(fin))
      for l in lots for p, fin in l["sources"][0]["endOffset"][TOPIC].items()],
-    "batch INT, watermark STRING, p INT, debut BIGINT, fin BIGINT").withColumn("watermark", F.to_timestamp("watermark"))
+    "lancement INT, batch INT, watermark STRING, watermark_du_batch STRING, p INT, debut BIGINT, fin BIGINT") \
+    .withColumn("watermark", F.to_timestamp("watermark")) \
+    .withColumn("watermark_du_batch", F.to_timestamp("watermark_du_batch"))
 
 kafka = (spark.read.format("kafka").option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP).option("subscribe", TOPIC)
          .option("startingOffsets", "earliest").option("endingOffsets", "latest").load()
@@ -163,51 +186,69 @@ evenements = (kafka.join(F.broadcast(plages), (F.col("partition") == F.col("p"))
                          & (F.col("offset") >= F.col("debut")) & (F.col("offset") < F.col("fin")))
               .withColumn("retard_min", F.round((F.col("arrivee").cast("double") - F.col("event_time").cast("double")) / 60, 1))
               .withColumn("fenetre_fin", F.window("event_time", "10 minutes").getField("end"))
-              .withColumn("ignore", F.col("fenetre_fin") <= F.col("watermark"))
+              .withColumn("ignore", F.coalesce(F.col("fenetre_fin") <= F.col("watermark"), F.lit(False)))
               .cache())
 
 sc.setJobGroup("p4-watermark", "P4 Recalcul du sort des événements en retard")
-recalcul = evenements.groupBy("batch").agg(F.count("*").alias("lignes_relues"),
-                                           F.sum(F.col("ignore").cast("int")).alias("ignorees_recalculees")).toPandas()
-verification = suivi[["batch", "lignes lues", "ignorées (hors watermark)"]].merge(recalcul, on="batch").sort_values("batch")
-concordance = bool((verification["ignorées (hors watermark)"] == verification["ignorees_recalculees"]).all())
-print(f"Lignes ignorées d'après Spark : {int(verification['ignorées (hors watermark)'].sum())} | "
-      f"d'après notre recalcul : {int(verification['ignorees_recalculees'].sum())} | concordance par micro-batch : {concordance}")
-verification.tail(8)
+recalcul = evenements.groupBy("lancement", "batch").agg(
+    F.count("*").alias("lignes_relues"),
+    F.sum(F.col("ignore").cast("int")).alias("evenements_ignores"),
+    F.countDistinct(F.when(F.col("ignore"), F.struct("fenetre_fin", "city"))).alias("ignorees_recalculees"),
+    # variantes de contrôle : watermark du micro-batch courant, et comptage par partition Kafka
+    F.countDistinct(F.when(F.col("fenetre_fin") <= F.col("watermark_du_batch"), F.struct("fenetre_fin", "city"))).alias("variante_watermark_courant"),
+    F.countDistinct(F.when(F.col("ignore"), F.struct("partition", "fenetre_fin", "city"))).alias("variante_par_partition")).toPandas()
+verification = suivi[["lancement", "batch", "début", "lignes lues", "ignorées (hors watermark)"]] \
+    .merge(recalcul, on=["lancement", "batch"]).sort_values(["lancement", "batch"])
+concordance = bool((verification["ignorées (hors watermark)"] == verification["ignorees_recalculees"]).all()
+                   and (verification["lignes lues"] == verification["lignes_relues"]).all())
+print(f"Couples (fenêtre, ville) ignorés d'après Spark : {int(verification['ignorées (hors watermark)'].sum())} | "
+      f"d'après notre recalcul : {int(verification['ignorees_recalculees'].sum())} "
+      f"(soit {int(verification['evenements_ignores'].sum())} événements) | concordance par micro-batch : {concordance}")
+verification[verification.batch > 0]
 
 # %%
-# Répartition des événements selon leur retard à l'arrivée
+# Répartition des événements selon leur retard à l'arrivée (hors premier micro-batch, qui relit l'historique)
 tranches = (evenements.filter(F.col("batch") > 0)
             .withColumn("retard", F.when(F.col("retard_min") < 1, "1. à l'heure (< 1 min)")
                                    .when(F.col("retard_min") <= 10, "2. en retard de 1 à 10 min")
                                    .otherwise("3. en retard de plus de 10 min"))
-            .groupBy("retard").agg(F.count("*").alias("evenements"),
-                                   F.sum(F.col("ignore").cast("int")).alias("ignores"))
-            .orderBy("retard").toPandas())
+            .groupBy("lancement", "retard").agg(F.count("*").alias("evenements"),
+                                                F.sum(F.col("ignore").cast("int")).alias("ignores"))
+            .orderBy("lancement", "retard").toPandas())
 tranches["part ignorée"] = (tranches.ignores / tranches.evenements).round(3)
 bilan["retards"] = tranches.to_dict("records")
 tranches
 
 # %% [markdown]
 # ### Exemples tirés des journaux
-# Deux événements arrivés avec environ 15 minutes de retard, et un troisième avec quelques minutes :
+# Des événements arrivés avec 13 à 15 minutes de retard, ignorés ou comptés selon l'état de leur
+# fenêtre, et un événement en retard de quelques minutes seulement :
 
 # %%
-colonnes = ["batch", "tx_id", "status", "city", "event_time", "arrivee", "retard_min", "watermark", "fenetre_fin", "ignore"]
-tres_en_retard = evenements.filter((F.col("retard_min") >= 14) & (F.col("batch") > 0))
+colonnes = ["lancement", "batch", "tx_id", "status", "city", "event_time", "arrivee", "retard_min", "watermark", "fenetre_fin", "ignore"]
+tres_en_retard = evenements.filter((F.col("retard_min") >= 13) & (F.col("batch") > 0))
 exemple_ignore = tres_en_retard.filter("ignore").orderBy(F.desc("retard_min")).select(colonnes).limit(2).toPandas()
 exemple_garde = tres_en_retard.filter("NOT ignore").orderBy(F.desc("retard_min")).select(colonnes).limit(2).toPandas()
 exemple_leger = (evenements.filter((F.col("retard_min").between(3, 8)) & (F.col("batch") > 0))
-                 .orderBy("batch").select(colonnes).limit(1).toPandas())
+                 .orderBy(F.desc("lancement"), "batch").select(colonnes).limit(1).toPandas())
 exemples = pd.concat([exemple_ignore, exemple_garde, exemple_leger], ignore_index=True)
 bilan["exemples_retard"] = json.loads(exemples.to_json(orient="records", date_format="iso"))
-bilan["watermark"] = {"micro_batches": len(lots), "lignes_ignorees_spark": int(verification["ignorées (hors watermark)"].sum()),
+bilan["watermark"] = {"lancements": len(lancements), "micro_batches": len(lots),
+                      "lignes_ignorees_spark": int(verification["ignorées (hors watermark)"].sum()),
                       "lignes_ignorees_recalcul": int(verification["ignorees_recalculees"].sum()),
-                      "concordance": concordance}
+                      "evenements_ignores": int(verification["evenements_ignores"].sum()),
+                      "evenements_tres_en_retard": int(tres_en_retard.count()),
+                      "dont_ignores": int(tres_en_retard.filter("ignore").count()),
+                      "concordance": concordance,
+                      "par_lancement": verification[verification.batch > 0].groupby("lancement").agg(
+                          micro_batches=("batch", "count"), debut=("début", "min"), fin=("début", "max"),
+                          lignes=("lignes lues", "sum"), ignorees_spark=("ignorées (hors watermark)", "sum"),
+                          evenements_ignores=("evenements_ignores", "sum")).reset_index().to_dict("records")}
 exemples
 
 # %% [markdown]
-# **Lecture.** Un événement arrivé 15 minutes après son `event_time` n'est pas toujours perdu :
+# **Lecture.** La colonne `watermark` est celle qui décide : le watermark du micro-batch précédent.
+# Un événement arrivé 15 minutes après son `event_time` n'est pas toujours perdu :
 # tout dépend de sa fenêtre. Si elle est déjà fermée quand il arrive (`fenetre_fin <= watermark`),
 # il est ignoré : le compteur de sa fenêtre, déjà émis, ne bouge plus et l'état a été libéré. Si
 # sa fenêtre est encore ouverte, il est compté et la fenêtre est réémise (mode `update`). Dans les

@@ -42,15 +42,15 @@ val ids = sommets.select("id").as[String].rdd.sortBy(identity).zipWithIndex().to
 
 val sommetsRDD: RDD[(VertexId, (String, String))] = (
   sommets.join(ids, "id").select("vid", "id", "type").rdd
-    .map(l => (l.getLong(0), (l.getString(1), l.getString(2)))))
+    .map(l => (l.getLong(0), (l.getString(1), l.getString(2)))).coalesce(4))
 
 val aretesRDD: RDD[Edge[(String, Long, Double)]] = (
   aretes
     .join(ids.select($"id".as("src"), $"vid".as("src_vid")), "src")
     .join(ids.select($"id".as("dst"), $"vid".as("dst_vid")), "dst")
     .select($"src_vid", $"dst_vid", $"relationship", $"nb_transactions".cast("long"),
-            $"montant_total_mad".cast("double")).rdd
-    .map(l => Edge(l.getLong(0), l.getLong(1), (l.getString(2), l.getLong(3), l.getDouble(4)))))
+            coalesce($"montant_total_mad".cast("double"), lit(0.0))).rdd
+    .map(l => Edge(l.getLong(0), l.getLong(1), (l.getString(2), l.getLong(3), l.getDouble(4)))).coalesce(4))
 
 // ---------------------------------------------------------------- 3. Graph(verticesRDD, edgesRDD)
 val graphe = Graph(sommetsRDD, aretesRDD).cache()
@@ -121,7 +121,7 @@ val isoles = resultat.filter($"degree" === 0).count()
 val sommePagerank = resultat.agg(sum("pagerank")).first().getDouble(0)
 println(f"$nbComposantes composantes, la plus grande regroupe $plusGrande comptes ; $isoles comptes sans transfert ; somme des PageRank = $sommePagerank%.2f")
 
-val dureesJson = durees.map { case (k, v) => "\"" + k + "\": " + f"$v%.3f" }.mkString(", ")
+val dureesJson = durees.map { case (k, v) => "\"" + k + "\": " + "%.3f".formatLocal(java.util.Locale.ROOT, v) }.mkString(", ")
 val json = s"""{
   "spark": "${spark.version}",
   "scala": "${scala.util.Properties.versionNumberString}",

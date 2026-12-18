@@ -352,7 +352,9 @@ spark.stop()
 # %%
 commande = ["spark-shell", "--master", os.environ.get("SPARK_MASTER", "spark://spark-master:7077"),
             "--conf", "spark.driver.host=jupyter", "--conf", "spark.ui.showConsoleProgress=false",
+            "--conf", "spark.sql.shuffle.partitions=8",
             "-i", "/opt/workspace/graphx/AnalyseGraphX.scala"]
+(RESULTS / "partie6_graphx.json").unlink(missing_ok=True)      # un ancien bilan ne doit pas masquer un échec
 t0 = time.perf_counter()
 execution = subprocess.run(commande, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1500)
 duree_graphx_totale = round(time.perf_counter() - t0, 1)
