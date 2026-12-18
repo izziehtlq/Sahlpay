@@ -200,7 +200,7 @@ de jointure. \emph{Physique} : \code{FileScan json} avec \code{PushedFilters}, \
 agrégations partielle puis finale ; blocs \code{*(n)} compilés par Tungsten ; AQE fusionne les petites partitions.
 \bloc{Stratégie de jointure.} Le référentiel (300 lignes, 43 Kio) est sous \code{spark.sql.autoBroadcastJoinThreshold} (10 Mio) :
 \textbf{BroadcastHashJoin}, la petite table est copiée sur chaque executor et la grande n'est pas redistribuée. Avec le seuil à
-\code{-1}, Spark passe en \code{SortMergeJoin} (\TBhj\ s contre \TSmj\ s sur notre volume).
+\code{-1}, Spark passe en \code{SortMergeJoin} (\TSmj\ s contre \TBhj\ s sur notre volume).
 \end{minipage}\hfill
 \begin{minipage}[t]{0.18\linewidth}\vspace{0pt}
 \shot{p3_sql_plan_jointure_zoom.png}
