@@ -433,7 +433,23 @@ def run_kafka(args, world: World) -> None:
                                             "seed": args.seed, **scenarios.truth()}, indent=2) + "\n",
                                 encoding="utf-8")
 
-    tx_ids, seq = itertools.count(1), itertools.count()
+    # Identifiants uniques d'un lancement à l'autre : le prochain numéro est mémorisé dans un petit
+    # fichier d'état. Sans cela, un redémarrage du générateur repartirait de TX-00000001 et ses
+    # événements seraient pris pour des doublons (même tx_id, même status) par le pipeline.
+    state_path = Path(args.tx_state)
+    first_id = args.tx_start
+    if first_id is None:
+        try:
+            first_id = int(json.loads(state_path.read_text(encoding="utf-8"))["next_tx_id"])
+        except (OSError, ValueError, KeyError):
+            first_id = 1
+    last_id = first_id - 1
+
+    def save_state(margin: int) -> None:
+        # marge : numéros attribués depuis la dernière sauvegarde si le processus est tué
+        state_path.write_text(json.dumps({"next_tx_id": last_id + 1 + margin}) + "\n", encoding="utf-8")
+
+    tx_ids, seq = itertools.count(first_id), itertools.count()
     heap: list = []        # (heure d'envoi, seq, event_time, tx, status, doublon, retard)
     tx_heap: list = []     # transactions de scénario planifiées dans le futur
     tx_rate = args.rate / EVENTS_PER_TX
@@ -441,7 +457,9 @@ def run_kafka(args, world: World) -> None:
     next_tx, sent, stats = start, 0, Counter()
 
     def schedule(tx: Tx) -> None:
-        tx.tx_id = f"TX-{next(tx_ids):08d}"
+        nonlocal last_id
+        last_id = next(tx_ids)
+        tx.tx_id = f"TX-{last_id:08d}"
         for event_time, status in world.expand(tx, reversal_delay=(30.0, 600.0)):
             late = rng.random() < LATE_RATE
             send_at = event_time + (rng.uniform(LATE_MIN_S, LATE_MAX_S) if late else 0.0)
@@ -450,7 +468,8 @@ def run_kafka(args, world: World) -> None:
                 heapq.heappush(heap, (send_at + rng.uniform(1.0, 30.0), next(seq), event_time, tx, status, True, late))
 
     print(f"Publication dans le topic '{args.topic}' ({args.bootstrap}) à ~{args.rate:g} événements/s "
-          f"— Ctrl+C pour arrêter", flush=True)
+          f"à partir de TX-{first_id:08d} — Ctrl+C pour arrêter", flush=True)
+    save_state(5000)
     try:
         while True:
             now = time.time()
@@ -467,6 +486,7 @@ def run_kafka(args, world: World) -> None:
                 stats["doublons"] += dup
                 stats["retards"] += late and not dup
                 if sent % 1000 == 0:
+                    save_state(5000)
                     print(f"  {sent} événements envoyés ({sent / (now - start):.1f}/s)", flush=True)
                 if args.n and sent >= args.n:
                     raise StopIteration
@@ -478,6 +498,7 @@ def run_kafka(args, world: World) -> None:
     finally:
         producer.flush()
         producer.close()
+        save_state(0)
         print(f"Terminé : {sent} événements envoyés en {time.time() - start:.0f} s — {dict(stats)}")
 
 
@@ -502,6 +523,10 @@ def main() -> None:
     p.add_argument("--duration", type=float, default=0, help="durée max en secondes (mode kafka)")
     p.add_argument("--bootstrap", default=os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092"))
     p.add_argument("--topic", default="transactions")
+    p.add_argument("--tx-start", type=int, default=None,
+                   help="kafka : premier numéro de transaction (défaut : suite du lancement précédent)")
+    p.add_argument("--tx-state", default=str(DATA / ".producer_kafka_state.json"),
+                   help="kafka : fichier mémorisant le prochain numéro de transaction")
     p.add_argument("--wallets", type=int, default=5000, help="nombre de portefeuilles simulés")
     p.add_argument("--seed", type=int, default=42)
     args = p.parse_args()

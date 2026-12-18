@@ -42,4 +42,20 @@ ENV SPARK_HOME=/opt/spark \
     PYSPARK_DRIVER_PYTHON=python3
 
 RUN mkdir -p /opt/spark-events /opt/workspace && chmod 777 /opt/spark-events /opt/workspace
+
+# ---------------------------------------------------------------- Jalon 2 (Parties 4 à 6)
+#  - GraphFrames 0.9.3 : artefact « spark3_2.12 » = compilé pour Spark 3.5.x et Scala 2.12 (il s'appuie
+#    sur le GraphX livré avec Spark, déjà présent dans /opt/spark/jars) + son enveloppe Python
+#    graphframes-py de même version ;
+#  - delta-spark (API Python DeltaTable) : --no-deps pour ne pas réinstaller PySpark depuis PyPI,
+#    la version de Spark reste celle de l'image ;
+#  - networkx + matplotlib : dessin du sous-graphe suspect (Partie 6).
+ARG GRAPHFRAMES_VERSION=0.9.3
+RUN set -eux; cd /opt/spark/jars; \
+    curl -fsSL --retry 3 -O \
+      "${MAVEN}/io/graphframes/graphframes-spark3_2.12/${GRAPHFRAMES_VERSION}/graphframes-spark3_2.12-${GRAPHFRAMES_VERSION}.jar"
+RUN pip3 install --no-cache-dir --no-deps \
+      "graphframes-py==${GRAPHFRAMES_VERSION}" "delta-spark==${DELTA_VERSION}" \
+ && pip3 install --no-cache-dir importlib_metadata "networkx>=3.2,<3.5" "matplotlib>=3.8,<3.10"
+
 WORKDIR /opt/workspace

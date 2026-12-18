@@ -192,6 +192,47 @@ services:
       - "127.0.0.1:4040:4040"           # Spark UI de l'application en cours
       - "127.0.0.1:4041:4041"           # 2e application simultanée éventuelle
 
+  # ---------------------------------------------------------------- Jalon 2 : flux temps réel (profil « stream »)
+  #   docker compose --profile stream up -d producer pipeline
+  #   docker compose --profile stream stop pipeline      # arrêt du traitement (le générateur continue)
+  #   docker compose --profile stream start pipeline     # reprise au bon offset grâce aux checkpoints
+
+  # Générateur d'événements : publie en continu dans le topic « transactions »
+  producer:
+    <<: *spark-image
+    container_name: sahlpay-producer
+    hostname: producer
+    profiles: ["stream"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    working_dir: /opt/workspace
+    command: ["python3", "-u", "producer.py", "--mode", "kafka", "--rate", "${PRODUCER_RATE:-20}"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    volumes:
+      - ./:/opt/workspace
+    restart: unless-stopped
+
+  # Pipeline de production (Partie 5) : driver Spark dédié, relancé automatiquement en cas de panne
+  pipeline:
+    <<: *spark-image
+    container_name: sahlpay-pipeline
+    hostname: pipeline
+    profiles: ["stream"]
+    depends_on: [spark-master, kafka, minio]
+    working_dir: /opt/workspace
+    command: ["/opt/spark/bin/spark-submit", "streaming/partie5_pipeline.py"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./conf/log4j2-driver.properties:/opt/spark/conf/log4j2.properties:ro
+      - ./:/opt/workspace
+    ports:
+      - "127.0.0.1:4050:4040"           # Spark UI du pipeline (onglet Structured Streaming)
+    restart: unless-stopped
+
 volumes:
   kafka-data:
   minio-data:

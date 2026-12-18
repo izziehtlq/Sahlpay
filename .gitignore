@@ -24,3 +24,9 @@ rapport/latex/*.log
 rapport/latex/*.aux
 rapport/latex/*.toc
 rapport/latex/*.out
+
+# État du générateur en mode kafka (prochain numéro de transaction)
+data/.producer_kafka_state.json
+
+# Journaux techniques des exécutions streaming (stderr)
+results/streaming/*_stderr.log
