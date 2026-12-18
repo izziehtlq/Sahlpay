@@ -1,0 +1,12 @@
+
+\begin{tikzpicture}[font=\scriptsize,
+  som/.style={circle,draw=#1,fill=#1!13,line width=0.9pt,minimum size=16mm,align=center,inner sep=0pt,text=ink},
+  rel/.style={-{Stealth[length=2.3mm,width=1.7mm]},line width=0.75pt,draw=emsigray!80},
+  et/.style={font=\scriptsize,text=muted,align=center,inner sep=2pt}]
+  \node[som=gwallet] (w) at (0,0) {\textbf{compte}\\4\,962};
+  \node[som=gdevice] (d) at (4.15,1.12) {\textbf{appareil}\\5\,595};
+  \node[som=gmerchant] (m) at (4.15,-1.12) {\textbf{commerçant}\\300};
+  \draw[rel] (w) -- node[et,above,sloped] {\code{USES\_DEVICE} · 5\,626} (d);
+  \draw[rel] (w) -- node[et,below,sloped] {\code{PAYS} · 11\,490} (m);
+  \draw[rel] (w) to[out=125,in=55,looseness=5.2] node[et,above] {\code{TRANSFERS\_TO} · 4\,937} (w);
+\end{tikzpicture}

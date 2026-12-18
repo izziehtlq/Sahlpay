@@ -1,0 +1,5 @@
+\code{bronze\_transactions\_raw} & message brut, partition et offset & fichiers JSON (\code{append}, 30 s) & 120 & 87\,385 \\ \hline
+\code{silver\_transactions\_clean} & validation, dédoublonnage, jointure commerçants, \code{amount\_band} & Parquet \code{city=/date=} (\code{append}, 30 s) & 58 & 85\,266 \\ \hline
+\code{gold\_kpi\_city\_10min} & fenêtre \emph{tumbling} de 10 min par ville : nombre, montant & Delta, \code{MERGE} (\code{update}, 30 s) & 53 & 90 \\ \hline
+\code{gold\_reject\_rate\_sliding} & fenêtre \emph{sliding} 10 min / 5 min par ville : taux de rejet & Delta, \code{MERGE} (\code{update}, 30 s) & 54 & 190 \\ \hline
+\code{gold\_device\_sessions} & fenêtre de session par appareil (5 min d'inactivité) & Delta natif (\code{append}, 60 s) & 32 & 16\,046 \\

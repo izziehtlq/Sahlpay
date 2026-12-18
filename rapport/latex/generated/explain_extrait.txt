@@ -1,0 +1,25 @@
+== Optimized Logical Plan ==  (identifiants #n retirés)
+Sort [category ASC NULLS FIRST, montant_total_mad DESC NULLS LAST], true
++- Aggregate [category, merchant_city], [category, merchant_city, round(sum(amount_mad), 2) AS montant_total_mad, count(1) AS nb_paiements]
+   +- Project [amount_mad, merchant_city, category]
+      +- Join Inner, (payee_id = merchant_id)
+         :- Project [payee_id, amount_mad]
+         :  +- Filter ((isnotnull(type) AND (type = P2M)) AND isnotnull(payee_id))
+         :     +- Aggregate [tx_id, status], [first(type, false) AS type, first(payee_id, false) AS payee_id, first(amount_mad, false) AS amount_mad]
+         :        +- Project [tx_id, type, payee_id, status, amount_mad]
+         :           +- Filter (isnotnull(status) AND (((((isnotnull(tx_id) AND isnotnull(event_time)) AND isnotnu ... COMPLETED,REJECTED,REVERSED)) AND (status = COMPLETED)))
+         :              +- Relation [tx_id,type,payer_wallet,payee_id,device_id,city,channel,status,amount_mad,event_time] json
+         +- Project [merchant_id, city AS merchant_city, category]
+            +- Filter isnotnull(merchant_id)
+               +- Relation [merchant_id,name,city,category,latitude,longitude] json
+== Physical Plan ==  AdaptiveSparkPlan isFinalPlan=true — opérateurs principaux, de la racine aux feuilles
+*(5) HashAggregate(keys=[category, merchant_city], functions=[sum(amount_mad), count(1)])
++- Exchange hashpartitioning(category, merchant_city, 8)
+   +- *(4) HashAggregate(keys=[category, merchant_city], functions=[partial_sum(amount_mad), partial_count(1)])
+      +- *(4) BroadcastHashJoin [payee_id], [merchant_id], Inner, BuildRight, false
+         :- SortAggregate(key=[tx_id, status], functions=[first(type, false), first(payee_id, false), first(amount_mad, false)])
+         :  +- Exchange hashpartitioning(tx_id, status, 8)
+         :     +- SortAggregate(key=[tx_id, status], functions=[partial_first(type, false), partial_first(payee_id, false), partial_first(amount_mad, false)])
+         :        +- FileScan json [tx_id,type,payee_id,status,amount_mad,event_time] ... PushedFilters: [IsNotNull(status), IsNotNull(tx_id), IsNotNull(event_time), IsNotN ...
+         +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, true]),false)
+            +- FileScan json [merchant_id,city,category] ... PushedFilters: [IsNotNull(merchant_id)]

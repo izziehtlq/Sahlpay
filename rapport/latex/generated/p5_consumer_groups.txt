@@ -1,0 +1,9 @@
+# 11:15:05 UTC — pipeline arrêté depuis 120 s : le retard (LAG) se creuse
+GROUP                             TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
+sahlpay-silver_transactions_clean transactions    0          11528           12588           1060
+sahlpay-silver_transactions_clean transactions    1          10932           11961           1029
+sahlpay-silver_transactions_clean transactions    2          11664           12771           1107
+# 11:17:41 UTC — après le redémarrage : le retard est résorbé
+sahlpay-silver_transactions_clean transactions    0          13487           13606           119
+sahlpay-silver_transactions_clean transactions    1          12974           13126           152
+sahlpay-silver_transactions_clean transactions    2          13743           13892           149

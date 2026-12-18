@@ -1,0 +1,18 @@
+$ docker compose run --rm mc ls --recursive local/lake/      # 3619 objets, 71,1 Mio — résumé par dossier :
+bronze/history/                                              1 objet    11,0 Mio   historique JSON du Jalon 1
+bronze/merchants/                                            1 objet      43 Kio   référentiel des commerçants
+bronze/transactions_raw/ingest_date=.../                   221 objets   34,0 Mio   flux brut JSON + _spark_metadata (Parties 4-5)
+silver/transactions_history/city=.../                       11 objets    1,1 Mio   Parquet nettoyé du Jalon 1
+silver/transactions_clean/city=.../date=.../               638 objets    6,3 Mio   Parquet nettoyé et enrichi (Partie 5)
+silver/graph/{vertices,edges}/                               4 objets    497 Kio   sommets et arêtes du graphe (Partie 6)
+gold/kpi_city_10min/                                       268 objets    1,0 Mio   Delta : KPI par ville, fenêtres de 10 min
+gold/reject_rate_city_sliding/                             273 objets    1,0 Mio   Delta : taux de rejet glissant
+gold/device_sessions/                                      138 objets    1,0 Mio   Delta : sessions par appareil
+gold/graph_analysis/anomaly_type=.../                        5 objets     29 Kio   Parquet : cas inhabituels (Partie 6)
+gold/graphx_wallet_metrics/                                  2 objets     75 Kio   Parquet : degrés, composantes, PageRank (GraphX)
+checkpoints/<requête>/{offsets,commits,state,sources}/    2057 objets   15,1 Mio   checkpoints des 5 requêtes
+# quatre des objets listés (identifiant unique <uuid> des fichiers Spark abrégé) :
+[2026-12-18 10:48:01 UTC] 221KiB STANDARD bronze/transactions_raw/ingest_date=2026-12-18/part-00000-<uuid>.c000.json
+[2026-12-18 11:20:02 UTC]  11KiB STANDARD silver/transactions_clean/city=Casablanca/date=2026-12-18/part-00000-<uuid>.c000.snappy.parquet
+[2026-12-18 10:52:36 UTC] 1.3KiB STANDARD gold/kpi_city_10min/_delta_log/00000000000000000000.json
+[2026-12-18 14:20:06 UTC] 6.8KiB STANDARD gold/graph_analysis/anomaly_type=appareil_partage/part-00000-<uuid>.c000.snappy.parquet

@@ -1,0 +1,12 @@
+[progression] batch 13 | lignes lues 403 | event_time max 2026-12-18T14:00:19.000Z | watermark 2026-12-18T13:49:59.000Z | fenêtres en mémoire 30 | lignes ignorées car hors watermark 0
+-------------------------------------------
+Batch: 14
+-------------------------------------------
+|fenetre_debut      |fenetre_fin        |city     |count|
+|2026-12-18 14:00:00|2026-12-18 14:10:00|Marrakech|70   |
+|2026-12-18 13:40:00|2026-12-18 13:50:00|Rabat    |1394 |
+|2026-12-18 13:40:00|2026-12-18 13:50:00|Agadir   |929  |
+[...]
+[progression] batch 14 | lignes lues 423 | event_time max 2026-12-18T14:00:39.000Z | watermark 2026-12-18T13:50:19.000Z | fenêtres en mémoire 20 | lignes ignorées car hors watermark 0
+[progression] batch 15 | lignes lues 439 | event_time max 2026-12-18T14:00:59.000Z | watermark 2026-12-18T13:50:39.000Z | fenêtres en mémoire 20 | lignes ignorées car hors watermark 4
+[progression] batch 16 | lignes lues 473 | event_time max 2026-12-18T14:01:19.000Z | watermark 2026-12-18T13:50:59.000Z | fenêtres en mémoire 20 | lignes ignorées car hors watermark 6
