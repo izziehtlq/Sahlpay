@@ -1,0 +1,83 @@
+% ============================================================== PAGE DE GARDE DU RAPPORT FINAL
+% Coordonnées en points PostScript depuis le coin haut gauche de la page (y vers le bas).
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1bp,y=-1bp,
+    petit/.style={txt,font=\fontsize{8}{10}\selectfont,text=ardoise},
+    etiquette/.style={txt,font=\fontsize{8}{10}\selectfont\bfseries,text=ardoise},
+    fort/.style={txt,font=\fontsize{10}{12}\selectfont\bfseries,text=encre}]
+  % bandeau dégradé, filet, barres haute et basse
+  \shade[top color=vert,bottom color=nuit] (0,0) rectangle (35.4,841.89);
+  \fill[vert!35] (40.3,0) rectangle (42,841.89);
+  \fill[vert] (35.4,0) rectangle (595.28,3.4);
+  \fill[nuit] (35.4,837.9) rectangle (595.28,841.89);
+  % arcs décoratifs
+  \begin{scope}
+    \clip (42,3.4) rectangle (595.28,400);
+    \draw[vert!10,line width=0.9bp] (589.6,5.7) circle[radius=90.7bp];
+    \draw[nuit!7,line width=0.7bp] (589.6,5.7) circle[radius=136.05bp];
+    \draw[vert!6,line width=0.6bp] (589.6,5.7) circle[radius=181.4bp];
+  \end{scope}
+  % logo officiel, séparateur, établissement
+  \node[anchor=north west,inner sep=0pt] at (73.7,67.1) {\includegraphics[width=187.6bp]{emsi-logo-complet.png}};
+  \draw[filet,line width=0.8bp] (273.5,79.3) -- (273.5,138.8);
+  \node[txt,font=\fontsize{9}{11}\selectfont\bfseries,text=ardoise] at (285.6,66.2) {ROYAUME DU MAROC};
+  \node[txt,font=\fontsize{10}{12}\selectfont\bfseries,text=nuit] at (285.6,85.2) {ÉCOLE MAROCAINE DES SCIENCES DE};
+  \node[txt,font=\fontsize{10}{12}\selectfont\bfseries,text=nuit] at (285.6,101.1) {L'INGÉNIEUR};
+  \node[petit] at (285.6,119.6) {Membre du réseau Honoris United Universities};
+  \node[txt,font=\fontsize{9}{11}\selectfont\bfseries,text=vert] at (285.6,140.1) {Filière : Ingénierie en Intelligence Artificielle};
+  \node[txt,font=\fontsize{9}{11}\selectfont\bfseries,text=vert] at (285.6,156.1) {\& Science des Données (5\textsuperscript{ème} année IASD)};
+  \draw[filet,line width=0.7bp] (73.7,177.9) -- (542.8,177.9);
+  % pastille du module
+  \node[anchor=base west,outer sep=0pt,inner xsep=13bp,inner ysep=0pt,text height=13bp,text depth=5bp,rounded corners=9bp,
+        fill=vert!6,draw=vert!40,line width=0.8bp,font=\fontsize{9}{11}\selectfont\bfseries,text=vert] at (74.1,233.6)
+    {RAPPORT FINAL DE PROJET\hspace{8.8bp}\carre\hspace{8.8bp}MODULE : \MakeUppercase{\cours}};
+  % titre
+  \node[txt,font=\fontsize{40}{44}\selectfont\bfseries,text=encre] at (73.7,294.4) {SahlPay};
+  \fill[vert,rounded corners=1.55bp] (73.7,317.2) rectangle (175.7,320.3);
+  \fill[bleu,rounded corners=1.55bp] (181.4,317.2) rectangle (221.1,320.3);
+  \node[txt,font=\fontsize{16}{16}\selectfont\bfseries,text=nuit] at (73.7,350.3) {Plateforme Big Data pour un portefeuille mobile};
+  \node[txt,font=\fontsize{16}{16}\selectfont\bfseries,text=nuit] at (73.7,366.3) {Paiements en temps réel et détection de fraude};
+  \node[txt,text width=469.1bp,align=justify,font=\fontsize{10.95}{16.06}\selectfont,text=ardoise] at (73.7,396.2)
+    {Du traitement batch d'un historique (\emph{RDD}, \emph{Spark SQL}) au traitement en continu de \textbf{Kafka} avec
+     \emph{Structured Streaming}, jusqu'à une couche Gold \emph{Delta Lake} en \emph{exactly-once} et une analyse de graphes
+     (\emph{GraphFrames}, \emph{GraphX}). Code, notebooks exécutés et journaux : \code{\depot}};
+  % quatre cartes : les parties du sujet
+  \foreach \x/\coul/\lab/\titre/\ligneA/\ligneB in {
+      73.7/vert/PARTIE 1/Cluster Spark/{1 Master, 2 Workers}/{sous Docker Compose},
+      193.3/nuit/PARTIES 2 ET 3/{RDD \& Spark SQL}/{Lineage, Catalyst,}/{Parquet partitionné},
+      313.0/bleu/PARTIES 4 ET 5/Streaming Kafka/{Bronze, Silver, Gold}/{en \emph{exactly-once}},
+      432.6/ardoise/PARTIE 6/Analyse de graphes/{GraphFrames (Python)}/{et GraphX (Scala)}}{
+    \fill[filet,rounded corners=7bp] (\x,472.2) rectangle ++(110.2,85.1);
+    \fill[carte,rounded corners=6.3bp] ([xshift=0.7bp,yshift=-0.7bp]\x,472.2) rectangle ([xshift=109.5bp,yshift=-84.4bp]\x,472.2);
+    \draw[\coul,line width=2.49bp] (\x,473.5) -- ++(110.2,0);
+    \node[txt,font=\fontsize{8}{10}\selectfont\bfseries,text=\coul] at ([xshift=11.5bp]\x,490.9) {\lab};
+    \node[fort] at ([xshift=11.5bp]\x,509.9) {\titre};
+    \node[petit] at ([xshift=11.5bp]\x,527.8) {\ligneA};
+    \node[petit] at ([xshift=11.5bp]\x,543.8) {\ligneB};}
+  % carte du binôme et de l'encadrant
+  \path[blur shadow={shadow blur steps=8,shadow xshift=0pt,shadow yshift=-1.6bp,shadow blur radius=3bp,shadow opacity=14},rounded corners=9bp]
+    (73.7,588.4) rectangle (542.8,747.5);
+  \fill[filet,rounded corners=9bp] (73.7,588.4) rectangle (542.8,747.5);
+  \fill[white,rounded corners=8.1bp] (74.6,589.3) rectangle (541.9,746.6);
+  \draw[vert,line width=2.99bp] (73.7,589.9) -- (542.8,589.9);
+  \node[etiquette] at (95.4,625.9) {RÉALISÉ PAR LE BINÔME};
+  \node[txt,font=\fontsize{12}{14}\selectfont\bfseries,text=encre] at (95.4,647.9) {\etudiantA};
+  \node[txt,font=\fontsize{12}{14}\selectfont\bfseries,text=encre] at (95.4,666.9) {\etudiantB};
+  \node[etiquette] at (95.4,692.8) {CLASSE};
+  \path[fill=vert!6,draw=vert!35,line width=0.4bp,rounded corners=4.5bp] (95.6,700.7) rectangle (149.1,712.6);
+  \node[txt,font=\fontsize{10}{12}\selectfont\bfseries,text=vert] at (104.5,710.1) {\classe};
+  \node[txt,font=\fontsize{9}{11}\selectfont,text=ardoise] at (95.4,729.8) {Rendu le \daterendu};
+  \draw[filet,line width=0.7bp] (304.4,606.1) -- (304.4,686.9);
+  \node[etiquette] at (317.5,625.9) {ENCADRÉ PAR};
+  \node[txt,font=\fontsize{12}{14}\selectfont\bfseries,text=nuit] at (317.5,647.9) {\professeur};
+  \node[txt,font=\fontsize{9}{11}\selectfont,text=ardoise] at (317.5,665.9) {Professeur encadrant -- EMSI};
+  \node[etiquette] at (317.5,691.8) {MODULE \& ANNÉE UNIVERSITAIRE};
+  \node[fort] at (317.5,711.8) {\cours};
+  \node[txt,font=\fontsize{10}{12}\selectfont\bfseries,text=vert] at (317.5,729.8) {\anneeLarge};
+  % pied de page
+  \draw[filet,line width=0.5bp] (73.7,782) -- (542.8,782);
+  \node[txt,font=\fontsize{9}{11}\selectfont,text=ardoise] at (73.7,802.2) {École Marocaine des Sciences de l'Ingénieur (EMSI) -- École Reconnue par l'État};
+  \node[txt,anchor=base east,font=\fontsize{9}{11}\selectfont\bfseries,text=nuit] at (542.9,802.2) {Année Universitaire \anneeLarge};
+\end{tikzpicture}
+\end{titlepage}

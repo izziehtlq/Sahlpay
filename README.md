@@ -53,7 +53,7 @@ retrouvés par l'analyse de graphes, degrés identiques entre GraphX et GraphFra
 | `results/` | mesures et sorties brutes : journaux du sink console, de la reprise et de GraphX, `explain`, `mc ls`, `DESCRIBE HISTORY`, bilans JSON |
 | `rapport/Rapport_SahlPay_Final_10pages.pdf` | **rapport final à rendre** (Parties 1 à 6, 10 pages) |
 | `rapport/Rapport_SahlPay_Jalon1_10pages.pdf`, `…_complet.pdf` | rapports du Jalon 1 (version 10 pages et version complète de 28 pages) |
-| `rapport/latex/` | sources LaTeX : `rapport_final.tex`, `rapport_court.tex`, `rapport.tex`, préambule et page de garde communs, `generate_tex.py` et `generate_tex_final.py` (tableaux, figures et chiffres générés depuis `results/`) |
+| `rapport/latex/` | sources LaTeX : `rapport_final.tex`, `rapport_court.tex`, `rapport.tex`, `preambule_final.tex` et `pagegarde_final.tex` (style du rapport final), `preambule.tex` et `pagegarde.tex` (rapports du Jalon 1), `generate_tex.py` et `generate_tex_final.py` (tableaux, figures et chiffres générés depuis `results/`) |
 | `rapport/captures/` | captures d'écran : Spark Master, Spark UI (DAG, plan SQL, onglet Structured Streaming), MinIO, tableau de bord, sous-graphes suspects |
 | `presentation/` | présentations PowerPoint (`.pptx`, avec notes de l'orateur) et leurs exports PDF : **soutenance finale** (Parties 1 à 6) et Jalon 1 |
 
@@ -261,7 +261,7 @@ tectonic -X compile rapport_court.tex         # rapport du Jalon 1, 10 pages
 tectonic -X compile rapport.tex               # rapport du Jalon 1, version complète
 ```
 
-Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `preambule.tex`.
+Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `preambule_final.tex` (rapport final) et de `preambule.tex` (rapports du Jalon 1).
 
 ### Présentations
 

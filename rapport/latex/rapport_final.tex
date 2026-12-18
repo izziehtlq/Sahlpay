@@ -1,82 +1,52 @@
 % !TEX program = xelatex
-% Rapport final — Parties 1 à 6, 10 pages maximum (limite du sujet), même style que le rapport du Jalon 1
+% Rapport final — Parties 1 à 6, 10 pages maximum (limite du sujet)
 % Compilation : python generate_tex.py && python generate_tex_final.py   puis   tectonic -X compile rapport_final.tex
 \documentclass[10pt,a4paper]{article}
-\input{preambule}
+\input{preambule_final}
 \input{generated/values_final.tex}
-\geometry{top=2.2cm,bottom=1.9cm,left=1.65cm,right=1.65cm,headheight=1.25cm,headsep=0.38cm,footskip=0.95cm}
-\setlength{\parskip}{0.36em}
-\emergencystretch=2.5em   % évite les débordements dus aux longs morceaux de code en ligne
-\linespread{1.02}
-\setlist{itemsep=0.1em,topsep=0.1em,leftmargin=1.2em}
-\renewcommand{\daterendu}{18 décembre 2026}
-\newcommand{\typeRapport}{Rapport final — Parties 1 à 6}
-\fancyhead[R]{\small\color{muted}\cours\enspace\textcolor{line}{|}\enspace SahlPay — Rapport final}
-% titres compacts : la pastille porte le numéro de la partie du sujet
-\titleformat{\section}[hang]{\Large\bfseries\color{ink}}
-  {\tikz[baseline=(n.base)]\node[fill=emsigreen,text=white,rounded corners=2mm,minimum width=7.6mm,minimum height=6.9mm,font=\normalsize\bfseries](n){\thesection};}{0.55em}{}
-\titlespacing*{\section}{0pt}{0.25em}{0.4em}
-\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\textcolor{emsigreen}{\thesubsection}}{0.6em}{}
-\titlespacing*{\subsection}{0pt}{0.5em}{0.1em}
-\renewcommand{\sectionbreak}{\Needspace*{5\baselineskip}}
-\captionsetup{font=footnotesize,skip=3pt}
-\setlength{\textfloatsep}{6pt}\setlength{\floatsep}{5pt}\setlength{\intextsep}{5pt}
-\tcbset{termwin/.append style={top=6.5mm,bottom=1.5mm,before skip=0.4em,after skip=0.5em}}
-\lstdefinestyle{petit}{style=term,basicstyle=\ttfamily\fontsize{5.7}{6.9}\selectfont\color{white!90!black}}
-\lstdefinestyle{mini}{style=term,basicstyle=\ttfamily\fontsize{5.1}{6.2}\selectfont\color{white!90!black}}
-\lstdefinestyle{pypetit}{style=py,basicstyle=\ttfamily\fontsize{7.1}{8.5}\selectfont}
 \definecolor{gwallet}{HTML}{257DE0}
 \definecolor{gdevice}{HTML}{F47230}
 \definecolor{gmerchant}{HTML}{00B894}
 % captures prises pendant l'exécution finale (à défaut : celles du Jalon 1)
 \IfFileExists{../captures/final_master_ui.png}{\def\imgMaster{final_master_ui.png}}{\def\imgMaster{p1_spark_master_ui_crop.png}}
-\newcommand{\bloc}[1]{\textbf{\color{emsidark}#1}}
-\newcolumntype{P}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
-\renewcommand{\statcard}[3]{\begin{tcolorbox}[enhanced,arc=4mm,boxrule=0pt,colback=emsigreen!8,left=3.5mm,right=2.5mm,top=3mm,bottom=3mm]
-  \raggedright{\color{emsigreen}\large #1}\par\vspace{1.2mm}{\fontsize{18}{21}\selectfont\bfseries\color{ink}#2}\par\vspace{0.8mm}{\footnotesize\color{muted}#3\par}\end{tcolorbox}}
-% en début de cellule p{}, \color seul décale la cellule d'une ligne : on ouvre d'abord le paragraphe
-\renewcommand{\code}[1]{{\leavevmode\ttfamily\color{emsidark}#1}}
-% lignes de tableau générées : après le fichier, \input exécute du code non développable qui ouvre une ligne vide
-\makeatletter\newcommand{\lignes}[1]{\@@input #1 }\makeatother
-\lstdefinestyle{moyen}{style=term,basicstyle=\ttfamily\fontsize{6.5}{7.9}\selectfont\color{white!90!black}}
-\lstdefinestyle{large}{style=term,basicstyle=\ttfamily\fontsize{7}{8.5}\selectfont\color{white!90!black}}
 
 \begin{document}
 \hyphenation{Graph-Frames GraphX Map-Reduce Broadcast-Hash-Join Sort-Merge-Join Data-Frame Data-Frames Compose Structured Streaming}
-\input{pagegarde}
+\input{pagegarde_final}
 \setcounter{page}{2}
 
 % ============================================================== CONTEXTE
 \section*{Contexte, architecture et données}
-\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=2.5mm]
-  \statcard{\faServer}{2 Workers}{Spark 3.5.10 \emph{standalone}, Kafka KRaft, MinIO, Delta Lake, sous Docker Compose}
-  \statcard{\faStream}{\CinqKafkaMessages}{événements lus dans Kafka par 5 requêtes Structured Streaming}
-  \statcard{\faCheckDouble}{0 doublon}{et 0 perte après un arrêt de 2 minutes : reprise aux offsets du checkpoint}
-  \statcard{\faProjectDiagram}{\SixRetrouves\ / \SixInjectes}{scénarios de fraude injectés retrouvés par l'analyse de graphes}
+\begin{tcbraster}[raster columns=4,raster equal height,raster column skip=2.6mm]
+  \statcard{nuit}{fondnuit}{filet}{2 Workers}{CLUSTER SPARK 3.5.10}{\emph{standalone}, avec Kafka KRaft, MinIO et Delta Lake, sous Docker Compose}
+  \statcard{vert}{vert!6}{vert!25}{\CinqKafkaMessages}{ÉVÉNEMENTS KAFKA}{lus par 5 requêtes Structured Streaming}
+  \statcard{bleu}{fondbleu}{bleu!25}{0 doublon}{EXACTLY-ONCE VÉRIFIÉ}{0 perte après un arrêt de 2 minutes : reprise aux offsets du checkpoint}
+  \statcard{encre}{carte}{filet}{\SixRetrouves\ / \SixInjectes}{FRAUDES RETROUVÉES}{scénarios injectés, retrouvés par l'analyse de graphes}
 \end{tcbraster}
 
 SahlPay.ma (entreprise fictive) est un portefeuille mobile : paiements chez les commerçants par QR code (\textbf{P2M}) et
 transferts entre particuliers (\textbf{P2P}). Chaque changement d'état d'une transaction (\code{INITIATED}, \code{AUTHORIZED},
 \code{COMPLETED}, \code{REJECTED}, \code{REVERSED}) produit un événement JSON. Le projet construit la chaîne analytique complète :
 traitement batch d'un historique (Parties 1 à 3, Jalon 1), puis traitement en continu de Kafka jusqu'à une couche Gold Delta Lake
-(Parties 4 et 5) et analyse de graphes pour l'équipe conformité (Partie 6). \textbf{Les sections 1 à 6 suivent les six parties du sujet.}
+(Parties 4 et 5) et analyse de graphes pour l'équipe conformité (Partie 6). \textbf{Les parties 1 à 6 du rapport suivent celles du sujet.}
 
 \begin{figure}[htbp]\centering
 \resizebox{\linewidth}{!}{\input{fig_chaine_final}}
 \caption{Chaîne analytique déployée : tout ce qui est dessiné est en service et alimenté par le générateur.}
 \end{figure}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}}]
+\begin{tablecard}[label=tab:conteneurs]{Conteneurs de la plateforme (Docker Compose)}
 \begin{tabularx}{\linewidth}{@{}P{2.5cm}LP{1.3cm}@{\hspace{5mm}}P{1.55cm}LP{1.3cm}@{}}
-\headrow \thead{Conteneur} & \thead{Rôle} & \thead{Port hôte} & \thead{Conteneur} & \thead{Rôle} & \thead{Port hôte} \\
+\headrow \thead{Conteneur} & \thead{Rôle} & \thead{Port hôte} & \thead{Conteneur} & \thead{Rôle} & \thead{Port hôte} \\ \midrule
 \code{spark-master} & Cluster Manager \emph{standalone} & 8090, 7077 & \code{kafka} & broker KRaft, topic \code{transactions} & 9092 \\ \hline
 \code{spark-worker-1}, \code{-2} & 2 cœurs et 1 Go chacun : les executors & 8081, 8082 & \code{minio} & stockage S3 du bucket \code{lake} & 9000, 9001 \\ \hline
 \code{jupyter} & driver des notebooks et des \code{spark-submit} & 8888, 4040 & \code{producer}$^{\star}$ & générateur d'événements & — \\ \hline
 \code{pipeline}$^{\star}$ & driver du streaming : 5 requêtes & 4050 & \code{dashboard} & tableau de bord conformité & 8050 \\
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 
-\begin{callout}[top=2mm,bottom=2mm]{emsigreen}{\faCubes}
-\textbf{Environnement et versions.} Une image unique \code{sahlpay/spark:3.5.10} (Spark 3.5.10, Scala 2.12.18, Java 17, Python 3.10)
+\begin{callout}{nuit}{Environnement et versions.}
+Une image unique \code{sahlpay/spark:3.5.10} (Spark 3.5.10, Scala 2.12.18, Java 17, Python 3.10)
 sert au Master, aux 2 Workers, à Jupyter, au pipeline et au tableau de bord. Connecteurs intégrés : \code{hadoop-aws 3.3.4} (S3A),
 \code{spark-sql-kafka 3.5.10}, \code{delta-spark 3.2.1}, \textbf{GraphFrames 0.9.3} (jar \code{graphframes-spark3\_2.12} dans
 \code{\$SPARK\_HOME/jars} + paquet \code{graphframes-py}) ; GraphX est livré avec Spark. Kafka 3.9.2 en mode KRaft, MinIO pour le
@@ -134,10 +104,11 @@ top5 = completed.filter(lambda e: e["type"] == "P2M").map(lambda e: (e["payee_id
                 .takeOrdered(5, key=lambda kv: (-kv[1], kv[0]))
 \end{pycode}
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}}]
+\begin{tablecard}[label=tab:villes]{Paiements validés par ville (RDD)}
 \begin{tabularx}{\linewidth}{@{}lRrR@{}}
-\headrow \thead{Ville} & \thead{Total (MAD)} & \thead{Tx} & \thead{Moyenne} \\
+\headrow \thead{Ville} & \thead{Total (MAD)} & \thead{Tx} & \thead{Moyenne} \\ \midrule
 \lignes{generated/table_villes.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 \end{minipage}\hfill
@@ -166,7 +137,7 @@ MinIO, sans répliquer les données intermédiaires. \bloc{Mesures.} \TSansCache
 \code{event\_time} en \code{timestamp}). Le montant par ville calculé avec l'API DataFrame, puis en SQL sur une vue temporaire
 (\code{createOrReplaceTempView}, \code{spark.sql}), est identique à celui des RDD, et les deux plans optimisés sont identiques.
 Le dédoublonnage (\code{dropDuplicates} sur \code{tx\_id} et \code{status}) et les contrôles de validité ramènent \NbBrut\
-événements à \NbClean ; les paiements
+événements à \NbClean{} ; les paiements
 P2M validés sont joints aux 300 commerçants (aucun orphelin). Le résultat enrichi (\code{event\_date}, \code{amount\_band},
 catégorie) est écrit en \textbf{Parquet} dans \code{lake/silver/transactions\_history/}, partitionné par \code{city} : 1,1 Mio
 contre 11,4 Mio de JSON, et un filtre sur la ville ne lit qu'un dossier (\code{PartitionFilters: [(city = Rabat)]}).
@@ -207,12 +178,13 @@ agrégations partielle puis finale ; blocs \code{*(n)} compilés par Tungsten ; 
 \captionof{figure}{DAG SQL de la jointure diffusée.}\label{fig:sqldag}
 \end{minipage}
 
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.15}}]
+\begin{tablecard}[label=tab:api]{RDD, DataFrame et Dataset}
 \begin{tabularx}{\linewidth}{@{}P{1.9cm}LLL@{}}
-\headrow & \thead{RDD} & \thead{DataFrame} & \thead{Dataset} \\
+\headrow & \thead{RDD} & \thead{DataFrame} & \thead{Dataset} \\ \midrule
 \textbf{Typage} & objets sans schéma (typés à la compilation en Scala) & lignes \code{Row} avec schéma, vérifié à l'analyse & typé à la compilation + schéma ; Scala et Java seulement \\ \hline
 \textbf{Optimisation} & aucune : lambdas opaques, exécutées en Python & Catalyst + Tungsten, exécution dans la JVM & Catalyst + Tungsten (encodeurs) ; en PySpark, DataFrame = \code{Dataset[Row]} \\ \hline
 \textbf{Même calcul} & \TRdd\ s & \TDf\ s (SQL \TSql\ s) : \textbf{$\times$\GainDf} & indisponible en Python \\
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 
@@ -245,14 +217,15 @@ evenements.groupBy("city", "status").count().writeStream.format("console").outpu
 Le journal contient \QuatreBatchsConsole\ micro-batches console. La couche Bronze reçoit la valeur JSON intacte et ses coordonnées
 \code{(partition, offset)} : \QuatreBronzeMessages\ messages dans \QuatreBronzeFichiers\ fichiers, \QuatreBronzeIllisibles\ message non décodable.
 
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.15}}]
+\begin{tablecard}[label=tab:modes]{Modes de sortie et déclencheurs de Structured Streaming}
 \begin{tabularx}{\linewidth}{@{}P{2.6cm}LP{4.6cm}@{}}
-\headrow \thead{Mode ou déclencheur} & \thead{Ce que Spark fait} & \thead{Dans le projet} \\
+\headrow \thead{Mode ou déclencheur} & \thead{Ce que Spark fait} & \thead{Dans le projet} \\ \midrule
 \code{append} & n'écrit que les lignes nouvelles et définitives ; avec une agrégation, une fenêtre n'est émise qu'une fois fermée par le watermark & flux brut, Bronze, Silver, sessions par appareil \\ \hline
 \code{complete} & réécrit toute la table de résultat ; réservé aux agrégations, l'état n'est jamais purgé & comptage ville $\times$ statut (console) \\ \hline
 \code{update} & n'écrit que les lignes de résultat modifiées par le micro-batch & fenêtres en console, KPI Gold (\code{MERGE}) \\ \hline
 \textbf{micro-batch} \code{processingTime} & planifie une plage d'offsets, la traite comme un petit job batch, puis la valide ; latence de l'ordre de la seconde, exactly-once, tous les opérateurs & toutes nos requêtes (15 à 60 s) \\ \hline
 \textbf{continu} \code{continuous} & tâches longues traitant chaque ligne à l'arrivée (latence $\approx$ 1 ms), mais \emph{at-least-once}, limité aux projections et filtres, expérimental & écarté : nos requêtes agrègent par fenêtre \\
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 
@@ -261,7 +234,7 @@ Le journal contient \QuatreBatchsConsole\ micro-batches console. La couche Bronz
 à la fin de chaque micro-batch. Une fenêtre reste en mémoire tant que sa fin est postérieure au watermark ; ensuite son état est
 libéré et toute ligne qui lui appartient est ignorée (\code{numRowsDroppedByWatermark}). En Spark 3.5, le micro-batch $n$ applique
 le watermark calculé à la fin du micro-batch $n-1$.
-\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{4.85}{5.9}\selectfont\color{white!90!black}}]{sink console, outputMode("update") + watermark — fermeture de la fenêtre \QuatreFenetreFermee}{generated/p4_watermark_log.txt}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{4.85}{5.9}\selectfont\color{termtexte}}]{sink console, outputMode("update") + watermark — fermeture de la fenêtre \QuatreFenetreFermee}{generated/p4_watermark_log.txt}
 \begin{minipage}[t]{0.60\linewidth}\vspace{0pt}
 \bloc{Tout dépend de la fenêtre, pas seulement du retard.}
 \begin{itemize}
@@ -276,24 +249,26 @@ exactement le compteur de Spark (\QuatreWmSpark), micro-batch par micro-batch. L
 pré-agrégation, soit \QuatreWmEvenements\ événements. Aucun n'est perdu : tous restent en Bronze pour un recalcul batch exact.
 \end{minipage}\hfill
 \begin{minipage}[t]{0.38\linewidth}\vspace{0pt}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}}]
+\begin{tablecard}[label=tab:retards]{Effet du watermark selon le retard}
 \begin{tabularx}{\linewidth}{@{}Lrr@{}}
-\headrow \thead{Retard à l'arrivée} & \thead{Événements} & \thead{Ignorés} \\
+\headrow \thead{Retard à l'arrivée} & \thead{Événements} & \thead{Ignorés} \\ \midrule
 \lignes{generated/table_p4_retards.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 {\scriptsize\color{muted}Deux lancements de la phase C (\QuatreWmBatchs\ micro-batches). Un watermark plus long ignorerait moins
-d'événements, mais garderait plus d'état en mémoire et retarderait les résultats définitifs.}
+d'événements, mais garderait plus d'état en mémoire et retarderait les résultats définitifs.\par}
 \end{minipage}
 
 % ============================================================== PARTIE 5
 \section{Pipeline de production Spark–Kafka}
 \code{streaming/partie5\_pipeline.py} est un service Docker (\code{restart: unless-stopped}) qui lance cinq requêtes indépendantes,
 chacune avec son checkpoint dans \code{lake/checkpoints/} :
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}}]
+\begin{tablecard}[label=tab:requetes]{Les cinq requêtes du pipeline}
 \begin{tabularx}{\linewidth}{@{}P{3.5cm}LP{4.35cm}rr@{}}
-\headrow \thead{Requête} & \thead{Traitement} & \thead{Sink (mode, déclencheur)} & \thead{Micro-batches} & \thead{Lignes écrites} \\
+\headrow \thead{Requête} & \thead{Traitement} & \thead{Sink (mode, déclencheur)} & \thead{Micro-batches} & \thead{Lignes écrites} \\ \midrule
 \lignes{generated/table_p5_requetes.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 \begin{pycode}[listing options={style=pypetit}]
@@ -322,16 +297,16 @@ glissants, \CinqSessions\ sessions closes.
 \captionof{figure}{Spark UI du pipeline (port 4050), onglet \emph{Structured Streaming} : les cinq requêtes actives.}\label{fig:streaming}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.485\linewidth}\vspace{0pt}
-\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{5.3}{6.6}\selectfont\color{white!90!black}},before skip=0pt]{DESCRIBE HISTORY — lake/gold/kpi\_city\_10min}{generated/p5_describe_history.txt}
+\terminalfile[listing options={style=term,basicstyle=\ttfamily\fontsize{5.3}{6.6}\selectfont\color{termtexte}},before skip=0pt]{DESCRIBE HISTORY — lake/gold/kpi\_city\_10min}{generated/p5_describe_history.txt}
 {\small\bloc{Gold en Delta Lake.} Chaque \code{MERGE} crée une version : insertions = nouvelles fenêtres, mises à jour =
 fenêtres réémises. La table se relit en batch (\code{spark.read.format("delta")}) et \code{versionAsOf} redonne un état passé.}
 \end{minipage}
 
 \bloc{Contrôle par recalcul batch.} En rejouant Bronze avec un dédoublonnage exact, on
 trouve \CinqRefEvenements\ événements distincts valides, dont \CinqTardifs\ arrivés plus de 10 min après leur \code{event\_time}.
-Silver en contient \CinqSilverLignes\ et Gold en agrège \CinqGoldEvenements : les \CinqAbsentsSilver\ absents de Silver ont tous au
+Silver en contient \CinqSilverLignes\ et Gold en agrège \CinqGoldEvenements{} : les \CinqAbsentsSilver\ absents de Silver ont tous au
 moins \CinqRetardMinAbsents\ min de retard, et sur les \CinqFenetres\ couples (ville, fenêtre) aucune des deux tables ne s'écarte de
-la référence de plus que ses événements en retard. Gold et Silver coïncident sur \CinqCoherence : chaque requête applique son propre
+la référence de plus que ses événements en retard. Gold et Silver coïncident sur \CinqCoherence{} : chaque requête applique son propre
 watermark, micro-batch par micro-batch.
 
 \begin{figure}[htbp]\centering
@@ -343,19 +318,20 @@ les tables Gold toutes les 10 s, sans Spark.}\label{fig:dashboard}
 \subsection*{Arrêt, reprise et preuve d'absence de perte et de doublon}
 \code{scripts/demo\_reprise.sh} contrôle les couches, arrête le pipeline pendant que le générateur continue 120 s, puis le relance.
 \terminalfile[listing options={style=large}]{kafka-consumer-groups.sh -{}-describe — pipeline arrêté depuis 2 minutes, puis après la reprise}{generated/p5_consumer_groups.txt}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}}]
+\begin{tablecard}[label=tab:reprise]{Arrêt de 120 s puis reprise : contrôle des couches Bronze et Silver}
 \begin{tabularx}{\linewidth}{@{}P{3.3cm}LL@{}}
-\headrow \thead{Étape} & \thead{Bronze (\code{bronze\_transactions\_raw})} & \thead{Silver (\code{silver\_transactions\_clean})} \\
+\headrow \thead{Étape} & \thead{Bronze (\code{bronze\_transactions\_raw})} & \thead{Silver (\code{silver\_transactions\_clean})} \\ \midrule
 \lignes{generated/table_p5_reprise.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 Le premier micro-batch après la reprise repart \textbf{exactement des offsets du checkpoint} : rien n'est relu deux fois, rien
 n'est sauté. Même constat après un second arrêt de \CinqArretLong\ et après une extinction brutale du PC pendant qu'une requête
-Bronze tournait : sur \CinqLotsJournal\ micro-batches journalisés, les plages d'offsets se suivent sans trou (\CinqContinuite : les
+Bronze tournait : sur \CinqLotsJournal\ micro-batches journalisés, les plages d'offsets se suivent sans trou (\CinqContinuite{} : les
 \CinqLotsHorsJournal\ micro-batches validés juste avant l'extinction figurent dans le checkpoint, pas dans le journal de progression).
 
-\begin{callout}[top=2mm,bottom=2mm]{emsigreen}{\faLock}
-\textbf{Exactly-once de bout en bout : trois conditions réunies.} (1) \emph{Source rejouable} : Kafka conserve les messages et
+\begin{callout}{vert}{Exactly-once de bout en bout : trois conditions réunies.}
+(1) \emph{Source rejouable} : Kafka conserve les messages et
 Spark choisit lui-même la plage d'offsets de chaque micro-batch. (2) \emph{Checkpoint} : la plage est écrite dans
 \code{offsets/n} \textbf{avant} le traitement, puis \code{commits/n} \textbf{après} l'écriture ; l'état (fenêtres, dédoublonnage) y
 est versionné. Après une panne, le micro-batch non validé est rejoué à l'identique. (3) \emph{Sink idempotent ou transactionnel} :
@@ -408,20 +384,22 @@ val rangs = transferts.pageRank(1e-4).vertices
 \end{confcode}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.1}}]
+\begin{tablecard}[label=tab:pagerank]{Comptes les plus centraux (PageRank, GraphX)}
 \begin{tabularx}{\linewidth}{@{}lrRRr@{}}
-\headrow \thead{Compte} & \thead{PageRank} & \thead{Reçus de} & \thead{Émis vers} & \thead{Composante} \\
+\headrow \thead{Compte} & \thead{PageRank} & \thead{Reçus de} & \thead{Émis vers} & \thead{Composante} \\ \midrule
 \lignes{generated/table_p6_pagerank.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 {\scriptsize\color{muted}GraphX, graphe des transferts : \SixComptesTransferts\ comptes, \SixAretesTransferts\ arêtes, \SixComposantes\
-composantes connexes (la plus grande : \SixPlusGrande\ comptes), PageRank convergé (tolérance $10^{-4}$).}
+composantes connexes (la plus grande : \SixPlusGrande\ comptes), PageRank convergé (tolérance $10^{-4}$).\par}
 \end{minipage}
 
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.1}}]
+\begin{tablecard}[label=tab:comparaison]{GraphFrames et GraphX sur les mêmes fichiers}
 \begin{tabularx}{\linewidth}{@{}P{4.3cm}Lrr@{}}
-\headrow \thead{Même calcul, mêmes fichiers} & \thead{Résultat} & \thead{GraphFrames} & \thead{GraphX} \\
+\headrow \thead{Même calcul, mêmes fichiers} & \thead{Résultat} & \thead{GraphFrames} & \thead{GraphX} \\ \midrule
 \lignes{generated/table_p6_comparaison.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 \bloc{Différences d'API.} GraphFrames manipule deux DataFrames : identifiants de type quelconque, attributs libres, requêtes
@@ -437,18 +415,19 @@ graphe de cette taille, les coûts fixes dominent.
 \includegraphics[width=0.93\linewidth]{p6_sous_graphes_suspects.png}
 \caption{Sous-graphes suspects dessinés par le notebook 06 (un exemple par type d'anomalie).}\label{fig:sousgraphes}
 \end{figure}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.08}}]
+\begin{tablecard}[label=tab:suspects]{Cas suspects signalés et scénarios injectés retrouvés}
 \begin{tabularx}{\linewidth}{@{}P{2.2cm}P{5.9cm}P{2.6cm}LP{0.95cm}@{}}
-\headrow \thead{Anomalie} & \thead{Entités signalées} & \thead{Seuil} & \thead{Pourquoi c'est inhabituel} & \thead{Injectés} \\
+\headrow \thead{Anomalie} & \thead{Entités signalées} & \thead{Seuil} & \thead{Pourquoi c'est inhabituel} & \thead{Injectés} \\ \midrule
 \lignes{generated/table_p6_suspects.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 \begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
 \bloc{Seuils et faux positifs.} Les seuils sont explicites et lus sur les distributions : un appareil sert normalement un seul
 compte (seuil $\ge$ \SixSeuilAppareil) ; aucun compte ordinaire ne dépasse \SixMaxExpNormal\ expéditeurs (seuil $\ge$
 \SixSeuilExpediteurs, avec un montant moyen reçu $\le$ \SixSeuilMontant\ MAD) ; tout cycle de trois virements est signalé. Les
-\SixInjectes\ scénarios injectés sont retrouvés (rappel \SixRappel) sans faux positif (précision \SixPrecision). Le tableau
-ci-contre estime les faux positifs d'un seuil plus bas : à $\ge$ 3 expéditeurs, \SixFpTrois\ comptes légitimes seraient signalés
+\SixInjectes\ scénarios injectés sont retrouvés (rappel \SixRappel) sans faux positif (précision \SixPrecision). Le tableau~\ref{tab:sensibilite}
+estime les faux positifs d'un seuil plus bas : à $\ge$ 3 expéditeurs, \SixFpTrois\ comptes légitimes seraient signalés
 (\SixFpTroisMontant\ avec le critère de montant), plus aucun dès que le seuil dépasse \SixMaxExpNormal. \bloc{Restitution.} Les \SixNbCas\ cas
 sont écrits dans \code{lake/gold/graph\_analysis/}, partitionné par \code{anomaly\_type}, avec leurs arêtes ; le tableau de bord
 les relit : liste, mesure et seuil, sous-graphe du cas choisi, comptes les plus centraux (PageRank GraphX). \bloc{Limites.}
@@ -458,13 +437,14 @@ watermark exclus.
 \begin{minipage}[t]{0.51\linewidth}\vspace{0pt}
 \shot{final_dashboard_graphes.png}
 \captionof{figure}{Tableau de bord, section « Cas inhabituels » : les cas signalés et le sous-graphe du cas sélectionné.}\label{fig:dashgraphes}
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.12}},before skip=0.7em,after skip=0pt]
+\begin{tablecard}[label=tab:sensibilite,before skip=0.7em,after skip=0pt]{Compte collecteur : faux positifs selon le seuil}
 \begin{tabularx}{\linewidth}{@{}Lrrr@{}}
-\headrow \thead{Expéditeurs distincts} & \thead{Signalés} & \thead{Faux positifs} & \thead{dont montant $\le$ \SixSeuilMontant} \\
+\headrow \thead{Expéditeurs distincts} & \thead{Signalés} & \thead{Faux positifs} & \thead{dont montant $\le$ \SixSeuilMontant} \\ \midrule
 \lignes{generated/table_p6_sensibilite.tex}
+\bottomrule
 \end{tabularx}
 \end{tablecard}
-{\scriptsize\color{muted}Compte collecteur : les \SixInjCollecteurs\ comptes injectés sont retrouvés à chaque seuil.\par}
+\par\vspace{1.2mm}{\scriptsize\color{muted}Compte collecteur : les \SixInjCollecteurs\ comptes injectés sont retrouvés à chaque seuil.\par}
 \end{minipage}
 
 % ============================================================== CONCLUSION
@@ -474,20 +454,21 @@ traité en continu jusqu'à des tables Gold Delta Lake avec une garantie exactly
 croisée entre GraphFrames et GraphX. Pistes : calibrer les seuils sur des données réelles, détecter des cycles plus longs et
 rejouer périodiquement Bronze en batch pour réintégrer les événements hors watermark. Code, notebooks exécutés et journaux :
 \code{\depot}.
-\begin{tablecard}[fontupper=\scriptsize,before upper={\renewcommand{\arraystretch}{1.1}}]
+\begin{tablecard}[label=tab:preuves]{Preuves demandées par le sujet}
 \begin{tabularx}{\linewidth}{@{}P{5.0cm}P{5.3cm}L@{}}
-\headrow \thead{Preuve demandée par le sujet} & \thead{Dans ce rapport} & \thead{Dans le dépôt} \\
+\headrow \thead{Preuve demandée par le sujet} & \thead{Dans ce rapport} & \thead{Dans le dépôt} \\ \midrule
 UI du Spark Master avec 2 Workers & figure \ref{fig:master} & \code{rapport/captures/final\_master\_ui.png} \\ \hline
-DAG et stages (Parties 2 et 3) & section 2 (job \code{reduceByKey}), figure \ref{fig:sqldag} & \code{rapport/captures/p2\_dag\_*.png}, \code{p3\_sql\_plan\_*.png} \\ \hline
-\code{explain(True)} & section 3, terminal & \code{notebooks/03\_partie3\_sparksql.ipynb} \\ \hline
-Sink console, plusieurs micro-batches & section 4, trois terminaux & \code{results/partie4\_console.log} \\ \hline
-\code{DESCRIBE HISTORY} de la table Gold Delta & section 5, terminal & \code{results/partie5\_describe\_history.txt} \\ \hline
-\code{kafka-consumer-groups.sh -{}-describe} & section 5, terminal & \code{results/partie5\_reprise.log} \\ \hline
-Reprise sans perte ni doublon (comptages) & section 5, tableau de la reprise & \code{results/streaming/controle\_*.json} \\ \hline
-Modèle du graphe, motif GraphFrames & figure \ref{fig:modele}, code et motifs de la section 6 & \code{notebooks/06\_partie6\_graphes.ipynb} \\ \hline
-Résultat GraphX, comparaison des degrés & section 6, tableaux PageRank et comparaison & \code{graphx/AnalyseGraphX.scala}, \code{results/partie6\_graphx.log} \\ \hline
-Liste des cas suspects, visuel d'un sous-graphe & section 6, tableau des anomalies, figures \ref{fig:sousgraphes} et \ref{fig:dashgraphes} & \code{lake/gold/graph\_analysis/}, \code{dashboard/} \\ \hline
+DAG et stages (Parties 2 et 3) & partie 2 (job \code{reduceByKey}), figure \ref{fig:sqldag} & \code{rapport/captures/p2\_dag\_*.png}, \code{p3\_sql\_plan\_*.png} \\ \hline
+\code{explain(True)} & partie 3, terminal & \code{notebooks/03\_partie3\_sparksql.ipynb} \\ \hline
+Sink console, plusieurs micro-batches & partie 4, trois terminaux & \code{results/partie4\_console.log} \\ \hline
+\code{DESCRIBE HISTORY} de la table Gold Delta & partie 5, terminal & \code{results/partie5\_describe\_history.txt} \\ \hline
+\code{kafka-consumer-groups.sh -{}-describe} & partie 5, terminal & \code{results/partie5\_reprise.log} \\ \hline
+Reprise sans perte ni doublon (comptages) & partie 5, tableau \ref{tab:reprise} & \code{results/streaming/controle\_*.json} \\ \hline
+Modèle du graphe, motif GraphFrames & figure \ref{fig:modele}, code et motifs de la partie 6 & \code{notebooks/06\_partie6\_graphes.ipynb} \\ \hline
+Résultat GraphX, comparaison des degrés & partie 6, tableaux \ref{tab:pagerank} et \ref{tab:comparaison} & \code{graphx/AnalyseGraphX.scala}, \code{results/partie6\_graphx.log} \\ \hline
+Liste des cas suspects, visuel d'un sous-graphe & partie 6, tableau \ref{tab:suspects}, figures \ref{fig:sousgraphes} et \ref{fig:dashgraphes} & \code{lake/gold/graph\_analysis/}, \code{dashboard/} \\ \hline
 \code{mc ls -{}-recursive local/lake/}, exports Parquet & terminal ci-dessous & \code{results/mc\_ls\_lake\_final.txt} \\
+\bottomrule
 \end{tabularx}
 \end{tablecard}
 \terminalfile[listing options={style=moyen}]{mc ls -{}-recursive local/lake/ — résumé par dossier (liste complète : results/mc\_ls\_lake\_final.txt)}{generated/mc_ls_final.txt}

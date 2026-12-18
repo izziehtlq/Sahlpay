@@ -1,0 +1,213 @@
+% Style du rapport final : Latin Modern Sans, bleu nuit et vert EMSI.
+% Les rapports du Jalon 1 gardent preambule.tex et pagegarde.tex.
+
+% ============================================================== informations de la page de garde
+% Nom de l'encadrant, binôme, classe, année : à modifier ici.
+\def\professeur{Pr.~SALIHOUN}
+\newcommand{\etudiantA}{Hatim LIQ}
+\newcommand{\etudiantB}{Yasser ETEBBAI}
+\newcommand{\classe}{5IASD3}
+\newcommand{\annee}{2026--2027}
+\newcommand{\anneeLarge}{2026 -- 2027}
+\newcommand{\cours}{Écosystème Big Data 2}
+\newcommand{\daterendu}{18 décembre 2026}
+\newcommand{\depot}{github.com/izziehtlq/Sahlpay}
+
+% ============================================================== paquets
+\usepackage[a4paper,left=1.65cm,right=1.65cm,top=56bp,bottom=42.5bp,headheight=12pt,headsep=8pt,footskip=20pt]{geometry}
+\usepackage[french]{babel}
+\frenchsetup{SmallCapsFigTabCaptions=false,AutoSpacePunctuation=false}   % pas d'espace ajoutée dans 13:46:35
+\usepackage{fontspec}                       % Latin Modern (police par défaut de fontspec), sans empattement
+\renewcommand{\familydefault}{\sfdefault}
+\setmonofont{lmmono10-regular.otf}[Scale=0.983,BoldFont=lmmonolt10-bold.otf,ItalicFont=lmmono10-italic.otf,BoldItalicFont=lmmonolt10-boldoblique.otf]
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption,subcaption}
+\usepackage{listings}
+\usepackage{csquotes}
+\usepackage[section]{placeins}
+\usepackage{needspace}
+\usepackage{fontawesome5}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,shadows.blur,backgrounds,fit}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={SahlPay — Rapport final (Parties 1 à 6)},pdfauthor={\etudiantA, \etudiantB},pdfsubject={\cours}}
+\graphicspath{{img/}{../captures/}}
+\input{generated/values.tex}
+
+% ============================================================== couleurs
+\definecolor{nuit}{HTML}{0F294A}       % titres, bandeaux
+\definecolor{encre}{HTML}{0F172A}      % titre de couverture, intitulés forts
+\definecolor{texte}{HTML}{273449}      % texte courant
+\definecolor{vert}{HTML}{006837}       % vert EMSI
+\definecolor{bleu}{HTML}{1D4ED8}
+\definecolor{ardoise}{HTML}{64748B}    % texte secondaire
+\definecolor{filet}{HTML}{D5DFEC}      % filets et bordures
+\definecolor{carte}{HTML}{F8FAFC}      % fond des cartes
+\definecolor{fondnuit}{HTML}{F3F6FA}
+\definecolor{fondbleu}{HTML}{EFF6FF}
+\definecolor{termtexte}{HTML}{E2E8F0}
+\definecolor{bronze}{HTML}{B9772E}
+\definecolor{silver}{HTML}{7C8792}
+\definecolor{gold}{HTML}{C59A12}
+% noms utilisés par les figures générées
+\colorlet{emsigreen}{vert}\colorlet{emsidark}{nuit}\colorlet{emsigray}{ardoise}
+\colorlet{ink}{encre}\colorlet{muted}{ardoise}\colorlet{line}{filet}\colorlet{soft}{carte}
+\color{texte}
+
+% ============================================================== mise en page générale
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.36em}
+\linespread{1.03}
+\emergencystretch=2.5em   % évite les débordements dus aux longs morceaux de code en ligne
+\newcommand{\carre}{\raisebox{0.27ex}{\rule{0.3em}{0.3em}}}
+\newcommand{\sep}{\hspace{0.75em}\carre\hspace{0.75em}}
+\setlist{itemsep=0.1em,topsep=0.1em,leftmargin=1.25em}
+\setlist[itemize]{label={\color{vert}\raisebox{0.16ex}{\rule{0.42em}{0.42em}}}}
+\setlist[enumerate]{label={\bfseries\color{vert}\arabic*.}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\setlength{\heavyrulewidth}{0.65pt}\setlength{\lightrulewidth}{0.4pt}
+\arrayrulecolor{encre}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+
+% ============================================================== en-tête et pied de page (positions fixes sur la page)
+\tikzset{txt/.style={anchor=base west,inner sep=0pt,outer sep=0pt}}
+\newcommand{\margeG}{46.77}\newcommand{\margeD}{548.51}   % marges de 1,65 cm, en points PostScript
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[C]{\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1bp,y=-1bp]
+  \node[txt,font=\fontsize{9}{11}\selectfont] at (\margeG,35.2) {{\bfseries\color{nuit}SAHLPAY}\hspace{0.55em}{\color{ardoise}|\hspace{0.55em}\cours}};
+  \node[txt,anchor=base east,font=\fontsize{9}{11}\selectfont,text=vert] at (\margeD,35.2) {{\bfseries EMSI}\sep\classe\sep\annee};
+  \draw[filet,line width=0.45bp] (\margeG,46.2) -- (\margeD,46.2);
+  \draw[filet,line width=0.35bp] (\margeG,807.2) -- (\margeD,807.2);
+  \node[txt,font=\fontsize{9}{11}\selectfont,text=ardoise] at (\margeG,819.1) {\etudiantA\ \& \etudiantB};
+  \node[txt,anchor=base,font=\fontsize{9}{11}\selectfont,text=ardoise] at (297.64,819.1) {Encadré par \professeur};
+  \node[anchor=base east,inner xsep=5.6bp,inner ysep=1.6bp,outer sep=0pt,rounded corners=3bp,fill=nuit,text=white,
+        font=\fontsize{8}{8}\selectfont\bfseries] at (\margeD,819.1) {\thepage};
+\end{tikzpicture}}
+
+% ============================================================== titres
+% pastille « PARTIE 01 », titre bleu nuit, puis barre verte, barre bleue et filet
+\newcommand{\pastille}[1]{\tikz[baseline=(p.base)]\node[fill=vert!6,draw=vert!35,line width=0.7bp,rounded corners=5.2bp,inner xsep=7.5bp,inner ysep=0pt,
+  minimum height=10.4bp,outer sep=0pt,font=\fontsize{7}{7}\selectfont\bfseries,text=vert](p){#1};}
+\newcommand{\reglepartie}{\par\nobreak\nointerlineskip\vspace{3.2bp}\noindent\begin{tikzpicture}[x=1bp,y=1bp]
+  \fill[vert,rounded corners=1.1bp] (0,0) rectangle (73.7,2.3);
+  \fill[bleu,rounded corners=1.1bp] (78,0) rectangle (104.9,2.3);
+  \fill[filet] (109.2,0.7) rectangle (\linewidth,1.6);
+  \end{tikzpicture}\par\nobreak\nointerlineskip}
+\newcommand{\reglesimple}{\par\nobreak\nointerlineskip\vspace{3.2bp}\noindent\begin{tikzpicture}[x=1bp,y=1bp]
+  \fill[vert,rounded corners=1.1bp] (0,0) rectangle (68,2.3);
+  \fill[filet] (72.3,0.7) rectangle (\linewidth,1.6);
+  \end{tikzpicture}\par\nobreak\nointerlineskip}
+\newcommand{\corpstitre}{\fontsize{15}{17}\selectfont\bfseries\color{nuit}}
+\newcommand{\titrepartie}[1]{\pastille{PARTIE 0\thesection}\hspace{2.6mm}{\corpstitre #1}}
+\newcommand{\titresimple}[1]{{\corpstitre #1}}
+\titleformat{\section}[block]{\normalfont}{}{0pt}{\titrepartie}[\reglepartie]
+\titleformat{name=\section,numberless}[block]{\normalfont}{}{0pt}{\titresimple}[\reglesimple]
+\titlespacing*{\section}{0pt}{0.4em}{0.3em}
+\titleformat{\subsection}{\fontsize{10.5}{12.6}\selectfont\bfseries\color{nuit}}{\textcolor{vert}{\thesubsection}}{0.6em}{}
+\titleformat{name=\subsection,numberless}{\fontsize{10.5}{12.6}\selectfont\bfseries\color{nuit}}{}{0pt}
+  {{\color{vert}\raisebox{0.16ex}{\rule{0.42em}{0.42em}}}\hspace{0.5em}}
+\titlespacing*{\subsection}{0pt}{0.55em}{0.1em}
+\newcommand{\sectionbreak}{\Needspace*{5\baselineskip}}
+
+% ============================================================== légendes
+\DeclareCaptionLabelSeparator{tiret}{\ --\ }
+\captionsetup{font=footnotesize,labelfont={bf,color=nuit},textfont={color=ardoise},labelsep=tiret,justification=centering,skip=3.5pt}
+\captionsetup[sub]{font=footnotesize,skip=4pt}
+\setlength{\textfloatsep}{6pt}\setlength{\floatsep}{5pt}\setlength{\intextsep}{5pt}
+
+% ============================================================== composants
+\newcommand{\code}[1]{{\leavevmode\ttfamily #1}}
+\newcommand{\bloc}[1]{\textbf{\color{vert}#1}}
+\newcommand{\thead}[1]{\textbf{\color{nuit}#1}}
+\newcommand{\headrow}{\toprule\rowcolor{carte}}
+% lignes de tableau générées : après le fichier, \input exécute du code non développable qui ouvre une ligne vide
+\makeatletter\newcommand{\lignes}[1]{\@@input #1 }\makeatother
+
+% encadré : barre de couleur à gauche, titre en gras dans la couleur de la barre
+\newtcolorbox{callout}[3][]{enhanced,arc=2.2mm,sharp corners=west,boxrule=0.6pt,colframe=#2!22,colback=#2!4,
+  borderline west={3bp}{0pt}{#2},left=4.2mm,right=3.2mm,top=1.7mm,bottom=1.7mm,before skip=0.7em,after skip=0.7em,
+  before upper={{\bfseries\color{#2}#3}\ },#1}
+
+% tableau : bandeau bleu nuit numéroté, filets, lignes alternées
+\newcommand{\tablefont}{\fontsize{7.5}{9}\selectfont}
+\newtcolorbox[auto counter]{tablecard}[2][]{enhanced,arc=2.4mm,boxrule=0.7pt,colframe=filet,colback=white,
+  colbacktitle=nuit,coltitle=white,fonttitle=\bfseries\fontsize{7.8}{9.4}\selectfont,titlerule=0pt,
+  toptitle=0.85mm,bottomtitle=0.7mm,lefttitle=3mm,righttitle=3mm,left=2.8mm,right=2.8mm,top=1.1mm,bottom=1.1mm,
+  before skip=0.6em,after skip=0.7em,fontupper=\tablefont,
+  before upper={\setlength{\tabcolsep}{4.5pt}\renewcommand{\arraystretch}{1.1}\renewcommand{\hline}{}\rowcolors{1}{carte}{white}},
+  title={Tableau~\thetcbcounter\ --\ #2},#1}
+
+% cartes de chiffres clés : #1 couleur du chiffre, #2 fond, #3 bordure, puis chiffre, libellé, précision
+\newcommand{\statcard}[6]{\begin{tcolorbox}[enhanced,arc=2.3mm,boxrule=0.7pt,colframe=#3,colback=#2,halign=center,
+  left=1.6mm,right=1.6mm,top=2.3mm,bottom=1.9mm]
+  {\fontsize{14.4}{16}\selectfont\bfseries\color{#1}#4}\par\vspace{1.3mm}
+  {\fontsize{7}{8.4}\selectfont\bfseries\color{ardoise}#5}\par\vspace{0.7mm}
+  {\fontsize{6.8}{8.3}\selectfont\color{ardoise}#6\par}\end{tcolorbox}}
+
+% captures d'écran : marge blanche, liseré, coins arrondis, ombre douce
+\newsavebox{\shotbox}
+\newcommand{\shot}[2][\linewidth]{\sbox{\shotbox}{\includegraphics[width=\dimexpr#1-6.2bp\relax]{#2}}%
+  \begin{tikzpicture}
+    \path[blur shadow={shadow blur steps=8,shadow xshift=0pt,shadow yshift=-0.5mm,shadow blur radius=0.9mm,shadow opacity=16},rounded corners=2.2mm]
+      (-2.7bp,-2.7bp) rectangle ([xshift=2.7bp,yshift=2.7bp]\wd\shotbox,\ht\shotbox);
+    \path[fill=white,draw=filet,line width=0.6bp,rounded corners=2.2mm] (-2.7bp,-2.7bp) rectangle ([xshift=2.7bp,yshift=2.7bp]\wd\shotbox,\ht\shotbox);
+    \begin{scope}\clip[rounded corners=1.5mm] (0,0) rectangle (\wd\shotbox,\ht\shotbox);
+      \node[anchor=south west,inner sep=0pt] at (0,0) {\usebox{\shotbox}};\end{scope}
+  \end{tikzpicture}}
+
+% listings : code sur carte claire, terminal sombre à bandeau bleu nuit
+\lstdefinestyle{base}{basicstyle=\ttfamily\footnotesize,columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,upquote=true,tabsize=4,aboveskip=0pt,belowskip=0pt}
+\lstdefinestyle{py}{style=base,language=Python,keywordstyle=\color{bleu}\bfseries,commentstyle=\color{ardoise}\itshape,stringstyle=\color{vert},morekeywords={True,False,None}}
+\lstdefinestyle{plain}{style=base,keywordstyle=\color{bleu}\bfseries,commentstyle=\color{ardoise}\itshape}
+\lstdefinestyle{term}{style=base,basicstyle=\ttfamily\scriptsize\color{termtexte}}
+\lstdefinestyle{pypetit}{style=py,basicstyle=\ttfamily\fontsize{7.1}{8.5}\selectfont}
+\lstdefinestyle{petit}{style=term,basicstyle=\ttfamily\fontsize{5.7}{6.9}\selectfont\color{termtexte}}
+\lstdefinestyle{mini}{style=term,basicstyle=\ttfamily\fontsize{5.1}{6.2}\selectfont\color{termtexte}}
+\lstdefinestyle{moyen}{style=term,basicstyle=\ttfamily\fontsize{6.5}{7.9}\selectfont\color{termtexte}}
+\lstdefinestyle{large}{style=term,basicstyle=\ttfamily\fontsize{7}{8.5}\selectfont\color{termtexte}}
+\newcommand{\tcbtermtitle}{}
+\tcbset{
+  carteCode/.style={enhanced,listing only,arc=2mm,boxrule=0.6pt,colframe=filet,colback=carte,left=2.6mm,right=2.6mm,top=1.5mm,bottom=1.5mm,
+    before skip=0.55em,after skip=0.65em},
+  termwin/.style={enhanced,listing only,arc=2mm,boxrule=0pt,colback=encre,left=3mm,right=2.6mm,top=5.4mm,bottom=1.5mm,
+    before skip=0.45em,after skip=0.55em,listing options={style=term},
+    overlay={\begin{tcbclipframe}\fill[nuit] (frame.north west) rectangle ([yshift=-4.1mm]frame.north east);\end{tcbclipframe}
+      \node[anchor=west,inner sep=0pt,text=vert!45!white] at ([xshift=3mm,yshift=-2.05mm]frame.north west) {\rule{1.25mm}{1.25mm}};
+      \node[anchor=west,inner sep=0pt,font=\fontsize{6.6}{7}\selectfont\ttfamily\bfseries,text=white] at ([xshift=5.6mm,yshift=-2.05mm]frame.north west) {\tcbtermtitle};}}}
+\newtcblisting{pycode}[1][]{carteCode,listing options={style=py},#1}
+\newtcblisting{confcode}[1][]{carteCode,listing options={style=plain},#1}
+\newtcblisting{terminal}[2][]{termwin,code={\renewcommand{\tcbtermtitle}{#2}},#1}
+\newtcbinputlisting{\terminalfile}[3][]{termwin,listing file={#3},code={\renewcommand{\tcbtermtitle}{#2}},#1}
+
+% ============================================================== styles TikZ : schémas et graphiques
+\newcommand{\tit}[1]{{\bfseries\color{encre}#1}}
+\tikzset{
+  box/.style={rounded corners=2.2mm,draw=#1!60,fill=#1!7,line width=0.7pt,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm,text=ardoise},
+  box/.default=vert,
+  filled/.style={rounded corners=2.2mm,fill=#1,text=white,align=center,font=\footnotesize,inner xsep=2.2mm,inner ysep=1.8mm},
+  filled/.default=nuit,
+  arr/.style={-{Stealth[length=2.3mm,width=1.7mm]},line width=0.7pt,draw=ardoise},
+  zone/.style={rounded corners=3mm,draw=filet,fill=carte,line width=0.6pt},
+  zone/.default=ardoise,
+  lbl/.style={font=\scriptsize,text=ardoise,inner sep=1.2pt},
+  chartbar/.style={fill=vert},
+  chartgrid/.style={draw=filet,line width=0.4pt},
+  chartaxis/.style={draw=ardoise,line width=0.5pt},
+  charttick/.style={font=\scriptsize,text=ardoise},
+  chartlabel/.style={font=\footnotesize,text=encre},
+  chartvalue/.style={font=\scriptsize\bfseries,text=encre},
+}
+
+% ==============================================================================================

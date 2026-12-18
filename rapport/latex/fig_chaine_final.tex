@@ -1,22 +1,22 @@
 % Chaîne analytique complète (Jalons 1 et 2) : tout ce qui est dessiné est déployé et exploité.
 % Pas de « text width » : chaque boîte prend la largeur de sa plus longue ligne (aucune césure).
 \begin{tikzpicture}[node distance=5mm and 4.2mm,
-    etape/.style={minimum height=1.82cm}]
-  \node[box,etape] (prod) {\faCogs\\[0.5mm]\textbf{producer.py}\\20 événements\\par seconde};
-  \node[filled,etape,right=of prod] (kafka) {\faStream\\[0.5mm]\textbf{Kafka}\\\code{\color{white}transactions}\\3 partitions};
-  \node[filled,etape,right=of kafka] (spark) {\faBolt\\[0.5mm]\textbf{Structured}\\\textbf{Streaming}\\5 requêtes};
-  \node[box=bronze,etape,right=8mm of spark] (bronze) {\textbf{Bronze}\\JSON brut\\+ offsets};
-  \node[box=silver,etape,right=of bronze] (silver) {\textbf{Silver}\\Parquet\\ville, date};
-  \node[box=gold,etape,right=of silver] (gold) {\textbf{Gold}\\Delta Lake\\KPI, sessions};
-  \node[box=emsigray,etape,right=8mm of gold] (dash) {\faChartBar\\[0.5mm]\textbf{Tableau}\\\textbf{de bord}\\conformité};
-  \node[box=emsigray,anchor=north west] (batch) at ([yshift=-8mm]prod.south west)
-    {\faHistory\enspace\textbf{Batch (Jalon 1)} : historique JSON\\RDD, puis Spark SQL $\rightarrow$ Parquet};
+    etape/.style={minimum height=1.36cm}]
+  \node[box=ardoise,etape] (prod) {\tit{producer.py}\\20 événements\\par seconde};
+  \node[box=bleu,etape,right=of prod] (kafka) {\tit{Kafka}\\\code{transactions}\\3 partitions};
+  \node[filled,etape,right=of kafka] (spark) {\textbf{Structured}\\\textbf{Streaming}\\5 requêtes};
+  \node[box=bronze,etape,right=8mm of spark] (bronze) {\tit{Bronze}\\JSON brut\\+ offsets};
+  \node[box=silver,etape,right=of bronze] (silver) {\tit{Silver}\\Parquet\\ville, date};
+  \node[box=gold,etape,right=of silver] (gold) {\tit{Gold}\\Delta Lake\\KPI, sessions};
+  \node[box=ardoise,etape,right=8mm of gold] (dash) {\tit{Tableau}\\\tit{de bord}\\conformité};
+  \node[box=ardoise,anchor=north west] (batch) at ([yshift=-8mm]prod.south west)
+    {\tit{Batch (Jalon 1)} : historique JSON\\RDD, puis Spark SQL $\rightarrow$ Parquet};
   \node[box,anchor=north] (graph) at ([yshift=-8mm]silver.south)
-    {\faProjectDiagram\enspace\textbf{GraphFrames} (PySpark) · \textbf{GraphX} (Scala)\\motifs, degrés, composantes, PageRank};
+    {\tit{GraphFrames} (PySpark) · \tit{GraphX} (Scala)\\motifs, degrés, composantes, PageRank};
   \begin{scope}[on background layer]
-    \node[zone=emsigray,fit=(bronze)(silver)(gold),inner sep=1.8mm] (lake) {};
+    \node[zone,fit=(bronze)(silver)(gold),inner sep=1.8mm] (lake) {};
   \end{scope}
-  \node[lbl,above=0.3mm of lake] {\faDatabase\enspace MinIO, bucket \code{lake} (S3A)};
+  \node[lbl,above=0.3mm of lake] {MinIO, bucket \code{lake} (S3A)};
   \draw[arr] (prod) -- (kafka); \draw[arr] (kafka) -- (spark); \draw[arr] (spark) -- (bronze);
   \draw[arr] (bronze) -- (silver); \draw[arr] (silver) -- (gold); \draw[arr] (gold) -- (dash);
   \draw[arr] (silver.south) -- (graph.north);
