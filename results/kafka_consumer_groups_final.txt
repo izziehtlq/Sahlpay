@@ -1,0 +1,21 @@
+Consumer group 'sahlpay-bronze_transactions_raw' has no active members.
+GROUP                           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-bronze_transactions_raw transactions    1          28631           28631           0               -               -               -
+sahlpay-bronze_transactions_raw transactions    2          29775           29775           0               -               -               -
+sahlpay-bronze_transactions_raw transactions    0          28979           28979           0               -               -               -Consumer group 'sahlpay-silver_transactions_clean' has no active members.
+GROUP                             TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-silver_transactions_clean transactions    1          28631           28631           0               -               -               -
+sahlpay-silver_transactions_clean transactions    2          29775           29775           0               -               -               -
+sahlpay-silver_transactions_clean transactions    0          28979           28979           0               -               -               -Consumer group 'sahlpay-gold_kpi_city_10min' has no active members.
+GROUP                       TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-gold_kpi_city_10min transactions    1          28631           28631           0               -               -               -
+sahlpay-gold_kpi_city_10min transactions    2          29775           29775           0               -               -               -
+sahlpay-gold_kpi_city_10min transactions    0          28979           28979           0               -               -               -Consumer group 'sahlpay-gold_reject_rate_sliding' has no active members.
+GROUP                            TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-gold_reject_rate_sliding transactions    1          28631           28631           0               -               -               -
+sahlpay-gold_reject_rate_sliding transactions    2          29775           29775           0               -               -               -
+sahlpay-gold_reject_rate_sliding transactions    0          28979           28979           0               -               -               -Consumer group 'sahlpay-gold_device_sessions' has no active members.
+GROUP                        TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-gold_device_sessions transactions    1          28631           28631           0               -               -               -
+sahlpay-gold_device_sessions transactions    2          29775           29775           0               -               -               -
+sahlpay-gold_device_sessions transactions    0          28979           28979           0               -               -               -

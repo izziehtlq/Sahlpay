@@ -30,6 +30,7 @@ from pathlib import Path
 
 import pandas as pd
 from IPython.display import Code
+from pyspark.sql import Window
 from pyspark.sql import functions as F
 
 sys.path.insert(0, "/opt/workspace/streaming")
@@ -193,6 +194,72 @@ bilan["coherence_gold_silver"] = resume
 print(resume)
 
 # %% [markdown]
+# **D'où viennent ces écarts ?** On refait le calcul exact en batch à partir de Bronze (tous les
+# messages, dédoublonnage exact sur `(tx_id, status)`) et on compare aux deux tables alimentées en
+# continu. Une requête n'écarte un événement que si son `event_time` est déjà passé sous le
+# watermark quand il arrive, c'est-à-dire s'il a environ 10 minutes de retard ou plus : fenêtre par
+# fenêtre, Silver et Gold ne peuvent donc s'écarter de la référence que du nombre d'événements
+# très en retard.
+
+# %%
+sc.setJobGroup("p5-ecarts", "P5 Référence exacte depuis Bronze et écarts dus au watermark")
+messages = (spark.read.json(BRONZE_RAW, schema="value STRING, `partition` INT, `offset` BIGINT, kafka_timestamp TIMESTAMP")
+            .withColumn("tx", F.from_json("value", commun.SCHEMA_TX)).select("tx.*", "kafka_timestamp"))
+premiere_arrivee = Window.partitionBy("tx_id", "status").orderBy("kafka_timestamp")
+reference = (messages.filter(commun.est_valide())
+             .withColumn("rang", F.row_number().over(premiere_arrivee)).filter("rang = 1").drop("rang")
+             .withColumn("retard_min", (F.col("kafka_timestamp").cast("double") - F.col("event_time").cast("double")) / 60)
+             .cache())
+cles_silver = silver.select("tx_id", "status")
+absents = reference.join(cles_silver, ["tx_id", "status"], "left_anti")
+ecarts = absents.agg(F.count("*").alias("absents_de_silver"),
+                     F.round(F.min("retard_min"), 2).alias("retard_minimal_min"),
+                     F.round(F.expr("percentile_approx(retard_min, 0.5)"), 2).alias("retard_median_min"),
+                     F.round(F.max("retard_min"), 2).alias("retard_maximal_min")).first().asDict()
+ecarts["evenements_de_reference"] = reference.count()
+ecarts["en_retard_de_plus_de_10_min"] = reference.filter("retard_min > 10").count()
+ecarts["dont_gardes_par_silver"] = reference.filter("retard_min > 10").join(cles_silver, ["tx_id", "status"], "left_semi").count()
+print(f"Référence exacte : {ecarts['evenements_de_reference']} événements distincts valides | "
+      f"{ecarts['en_retard_de_plus_de_10_min']} arrivés plus de 10 min après leur event_time, "
+      f"dont {ecarts['dont_gardes_par_silver']} tout de même gardés par Silver")
+print(f"Absents de Silver : {ecarts['absents_de_silver']} | retard à l'arrivée : minimum {ecarts['retard_minimal_min']} min, "
+      f"médiane {ecarts['retard_median_min']} min, maximum {ecarts['retard_maximal_min']} min")
+
+# Fenêtre par fenêtre : référence exacte, Gold (flux), Silver (flux) et événements très en retard.
+# Borne prise à 9 minutes et non 10 : le watermark appliqué est celui du micro-batch précédent et,
+# pendant un rattrapage, les trois partitions n'avancent pas exactement au même rythme.
+fenetre = F.window("event_time", "10 minutes").getField("start").alias("window_start")
+tardifs = reference.filter("retard_min > 9").groupBy(fenetre, "city").agg(F.count("*").alias("tardifs"))
+vue = (pipeline.kpi_tumbling(reference).select("city", "window_start", F.col("nb_evenements").alias("exact"))
+       .join(tardifs, ["city", "window_start"], "left")
+       .join(kpi.select("city", "window_start", F.col("nb_evenements").alias("gold")), ["city", "window_start"], "full_outer")
+       .join(recalcul.select("city", "window_start", F.col("nb_evenements_silver").alias("silver")),
+             ["city", "window_start"], "full_outer")
+       .fillna(0, ["exact", "tardifs", "gold", "silver"]).cache())
+
+
+def hors_bornes(colonne):
+    """Fenêtres où la table dépasse la référence, ou s'en écarte de plus que les événements très en retard."""
+    return F.sum(F.when((F.col(colonne) > F.col("exact")) | (F.col("exact") - F.col(colonne) > F.col("tardifs")), 1)
+                 .otherwise(0))
+
+
+synthese = vue.agg(F.count("*").alias("fenetres"), F.sum("exact").alias("exact"), F.sum("gold").alias("gold"),
+                   F.sum("silver").alias("silver"), F.sum("tardifs").alias("tardifs"),
+                   hors_bornes("gold").alias("fenetres_gold_hors_bornes"),
+                   hors_bornes("silver").alias("fenetres_silver_hors_bornes")).first().asDict()
+ecarts.update({"evenements_exact": synthese["exact"], "evenements_gold": synthese["gold"],
+               "evenements_silver": synthese["silver"],
+               "fenetres_gold_hors_bornes": synthese["fenetres_gold_hors_bornes"],
+               "fenetres_silver_hors_bornes": synthese["fenetres_silver_hors_bornes"]})
+bilan["ecarts_watermark"] = ecarts
+print(f"Événements par fenêtre — référence : {synthese['exact']} | Gold : {synthese['gold']} "
+      f"(−{synthese['exact'] - synthese['gold']}) | Silver : {synthese['silver']} (−{synthese['exact'] - synthese['silver']})")
+print(f"Fenêtres où l'écart dépasse le nombre d'événements en retard de plus de 9 min — Gold : "
+      f"{synthese['fenetres_gold_hors_bornes']}, Silver : {synthese['fenetres_silver_hors_bornes']} (sur {synthese['fenetres']})")
+vue.filter("gold <> silver").orderBy("window_start", "city").show(12, truncate=False)
+
+# %% [markdown]
 # ## 4. Offsets, checkpoints et consumer groups
 # Spark ne s'appuie pas sur les offsets validés dans Kafka : pour chaque micro-batch, il écrit la
 # plage d'offsets à traiter dans `checkpoints/<requête>/offsets/<n>` **avant** de traiter, puis un
@@ -267,22 +334,47 @@ demarrages = pd.DataFrame([l for l in journal if l.get("evenement") == "demarrag
 n_lancements = int((demarrages.name == "silver_transactions_clean").sum())
 print(f"{len(lots)} micro-batches journalisés | lancements du pipeline : {n_lancements}")
 
+def offsets_checkpoint(requete: str, numero: int) -> dict:
+    """Offsets de fin du micro-batch `numero`, lus dans le checkpoint (fichier offsets/<numero>)."""
+    lignes = [r.value for r in spark.read.text(f"{CHECKPOINTS}/{requete}/offsets/{numero}").collect()]
+    return json.loads(next(l for l in lignes if l.startswith('{"' + TOPIC + '"')))[TOPIC]
+
+
 # Continuité des offsets : chaque micro-batch commence exactement là où le précédent s'est arrêté,
-# y compris d'un lancement à l'autre (après chaque arrêt).
+# y compris d'un lancement à l'autre (après chaque arrêt). Si le journal a une lacune (micro-batches
+# exécutés mais non journalisés), c'est le checkpoint qui fait foi : on y relit les offsets manquants.
 continuite = []
 for requete, groupe in lots.groupby("requete"):
     groupe = groupe.drop_duplicates("batch", keep="last")
-    precedent, ruptures = None, 0
+    precedent, batch_precedent, ruptures, absents_journal, hors_journal, raccords = None, None, 0, [], 0, 0
     for l in groupe.itertuples():
         if precedent is not None and l.debut is not None and l.debut != precedent:
             ruptures += 1
-        precedent = l.fin
+            manquants = list(range(batch_precedent + 1, l.batch))
+            absents_journal += manquants
+            if manquants and offsets_checkpoint(requete, l.batch - 1) == l.debut:
+                raccords += 1                # le checkpoint relie bien les deux micro-batches journalisés
+                hors_journal += sum(l.debut.values()) - sum(precedent.values())
+        precedent, batch_precedent = l.fin, l.batch
     continuite.append({"requête": requete, "micro-batches": len(groupe), "lancements": groupe.run.nunique(),
                        "ruptures d'offsets": ruptures,
+                       "micro-batches absents du journal": absents_journal,
+                       "ruptures raccordées par le checkpoint": raccords,
                        "messages lus": int(groupe.lignes_lues.sum()),
+                       "messages hors journal": int(hors_journal),
                        "offsets de fin": json.dumps(precedent, sort_keys=True)})
 bilan["continuite_offsets"] = continuite
 pd.DataFrame(continuite)
+
+# %% [markdown]
+# **Lecture.** Une « rupture » signifie que le journal ne contient pas tous les micro-batches, pas
+# que des messages ont été sautés. C'est le cas une fois pour la requête Bronze : le PC s'est
+# éteint brutalement à 11 h 30 (UTC) pendant un lancement de la Partie 4, qui fait avancer la même
+# requête Bronze. Les deux micro-batches de ce lancement sont bien validés dans le checkpoint
+# (`offsets/` et `commits/`, écrits de façon synchrone dans MinIO), mais leurs lignes de journal
+# n'avaient pas encore atteint le disque de l'hôte. Le checkpoint raccorde exactement les deux bords
+# de la lacune, et le contrôle final ci-dessous retrouve dans Bronze autant de couples
+# `(partition, offset)` distincts que de messages publiés dans Kafka.
 
 # %%
 # Autour de la reprise : dernier micro-batch avant l'arrêt, premiers après le redémarrage (requête Silver)

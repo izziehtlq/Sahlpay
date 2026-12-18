@@ -1,0 +1,12 @@
+--- Bilan « final » (2026-12-18T14:11:14Z) ---
+Kafka             : 87 385 messages publiés, offsets de fin {0: 28979, 1: 28631, 2: 29775}
+Checkpoint bronze_transactions_raw   : batch 119 validé, offsets {0: 28979, 1: 28631, 2: 29775}
+Checkpoint silver_transactions_clean : batch 57 validé, offsets {0: 28979, 1: 28631, 2: 29775}
+Checkpoint gold_kpi_city_10min       : batch 52 validé, offsets {0: 28979, 1: 28631, 2: 29775}
+Checkpoint gold_reject_rate_sliding  : batch 53 validé, offsets {0: 28979, 1: 28631, 2: 29775}
+Checkpoint gold_device_sessions      : batch 31 validé, offsets {0: 28979, 1: 28631, 2: 29775}
+Bronze            : 87 385 lignes, 87 385 (partition, offset) distincts, offsets de fin {0: 28979, 1: 28631, 2: 29775} (alignés sur offsets_valides du checkpoint) -> sans perte ni doublon : True
+Silver            : 85 266 lignes, 85 266 (tx_id, status) distincts -> sans doublon : True
+                    87 385 messages lus = 85 709 événements distincts + 1 676 doublons ou invalides écartés ; 443 absents de Silver (arrivés hors watermark)
+Gold KPI 10 min   : 90 lignes, 90 (ville, fenêtre) distinctes, version Delta 52
+Bilan complet : /opt/workspace/results/streaming/controle_final.json (108.0 s)

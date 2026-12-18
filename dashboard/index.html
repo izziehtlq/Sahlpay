@@ -331,9 +331,22 @@ function courbe(conteneur, cfg) {
     let fermes = cfg.enCours == null ? pts : pts.filter((p) => +p.t < cfg.enCours);
     if (!fermes.length) fermes = pts;                      // tout est en cours : on trace en continu
     const ouvert = fermes.length < pts.length;
-    const chemin = (liste) => liste.map((p, i) => `${i ? "L" : "M"}${x(+p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
-    if (cfg.lavis && cfg.series.length === 1 && fermes.length > 1) {
-      svg.append(s("path", { d: `${chemin(fermes)} L${x(+fermes[fermes.length - 1].t).toFixed(1)} ${y(0)} L${x(+fermes[0].t).toFixed(1)} ${y(0)} Z`, fill: "var(--lavis)" }));
+    // Une interruption du flux (fenêtres manquantes) coupe le tracé : pas de trait à travers un trou
+    const troncons = (liste) => {
+      const groupes = [];
+      for (const p of liste) {
+        const courant = groupes[groupes.length - 1];
+        if (courant && !(cfg.pas && +p.t - +courant[courant.length - 1].t > cfg.pas * 1.5)) courant.push(p);
+        else groupes.push([p]);
+      }
+      return groupes;
+    };
+    const chemin = (liste) => troncons(liste).map((tr) => tr.map((p, i) => `${i ? "L" : "M"}${x(+p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ")).join(" ");
+    for (const tr of troncons(fermes)) {
+      if (tr.length === 1 && fermes.length > 1) svg.append(s("circle", { cx: x(+tr[0].t), cy: y(tr[0].v), r: 2.5, fill: se.couleur }));
+      if (cfg.lavis && cfg.series.length === 1 && tr.length > 1) {
+        svg.append(s("path", { d: `${chemin(tr)} L${x(+tr[tr.length - 1].t).toFixed(1)} ${y(0)} L${x(+tr[0].t).toFixed(1)} ${y(0)} Z`, fill: "var(--lavis)" }));
+      }
     }
     svg.append(s("path", { d: chemin(fermes), fill: "none", stroke: se.couleur, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
     if (ouvert) {
@@ -500,7 +513,7 @@ function rendreActivite() {
   // Transactions initiées par fenêtre de 10 minutes (une série : le périmètre choisi)
   const volume = fenetres.map(([t, l]) => ({ t, v: somme(l, (x) => x.nb_transactions), detail: `${compact(somme(l, (x) => x.montant_total_mad))} MAD réglés` }));
   carte("c-volume", "Transactions initiées par fenêtre de 10 minutes", `Fenêtres fixes (tumbling), ${lieu}` + (enCours != null ? " — le dernier point est la fenêtre en cours" : ""),
-    (corps) => courbe(corps, { titre: "Transactions initiées par fenêtre", series: [{ nom: "transactions initiées", couleur: "var(--serie-1)", points: volume }], format: entier, enCours, dureeFenetre: FENETRE_MS, lavis: true }),
+    (corps) => courbe(corps, { titre: "Transactions initiées par fenêtre", series: [{ nom: "transactions initiées", couleur: "var(--serie-1)", points: volume }], format: entier, enCours, dureeFenetre: FENETRE_MS, pas: FENETRE_MS, lavis: true }),
     () => tableSimple([{ nom: "Fenêtre" }, { nom: "Transactions initiées", n: 1 }, { nom: "Abouties", n: 1 }, { nom: "Rejetées", n: 1 }, { nom: "Montant réglé (MAD)", n: 1 }],
       fenetres.map(([t, l]) => [`${heure(t)} – ${heure(t + FENETRE_MS)}`, entier(somme(l, (x) => x.nb_transactions)), entier(somme(l, (x) => x.nb_completed)), entier(somme(l, (x) => x.nb_rejected)), entier(somme(l, (x) => x.montant_total_mad))])));
 
@@ -516,7 +529,7 @@ function rendreActivite() {
     : [{ nom: "Toutes les villes", couleur: "var(--serie-1)", points: ensemble }];
   const finGlissante = glissant.length && glissant[glissant.length - 1][0] + FENETRE_MS > maintenant ? glissant.filter(([t]) => t + FENETRE_MS > maintenant)[0][0] : null;
   carte("c-rejet", "Taux de rejet sur fenêtre glissante", "Fenêtre de 10 minutes avancée toutes les 5 minutes — rejets / transactions dénouées",
-    (corps) => courbe(corps, { titre: "Taux de rejet", series: seriesRejet, format: pct, formatAxe: (v) => fEntier.format(v * 100) + " %", enCours: finGlissante, dureeFenetre: FENETRE_MS, repere: { valeur: moyenne, nom: "Moyenne de la période" } }),
+    (corps) => courbe(corps, { titre: "Taux de rejet", series: seriesRejet, format: pct, formatAxe: (v) => fEntier.format(v * 100) + " %", enCours: finGlissante, dureeFenetre: FENETRE_MS, pas: FENETRE_MS / 2, repere: { valeur: moyenne, nom: "Moyenne de la période" } }),
     () => tableSimple([{ nom: "Fenêtre" }, ...seriesRejet.map((se) => ({ nom: se.nom, n: 1 })), { nom: "Rejets / dénouées", n: 1 }],
       glissant.map(([t], i) => [`${heure(t)} – ${heure(t + FENETRE_MS)}`, ...seriesRejet.map((se) => pct(se.points[i].v)), seriesRejet[0].points[i].detail.replace(" rejets", "")])),
     h("div", { class: "legende" }, seriesRejet.map((se) => h("span", null, h("i", { class: "cle-ligne", style: `border-color:${se.couleur}` }), se.nom)),
@@ -547,6 +560,7 @@ const TYPES = {
   composante_comptes_appareils: { nom: "Grappe de comptes", trace: "M4 4h0M10 4h0M7 10h0M4 4l3 6 3-6z" },
 };
 const INDICATEURS = { nb_comptes: "comptes", nb_tours: "tours complets", nb_expediteurs: "expéditeurs" };
+const nbComptes = (n) => `${entier(n)} compte${Number(n) > 1 ? "s" : ""}`;
 const TYPES_NOEUD = { wallet: { nom: "Compte", couleur: "var(--serie-1)" }, device: { nom: "Appareil", couleur: "var(--serie-2)" }, merchant: { nom: "Commerçant", couleur: "var(--serie-3)" } };
 function pictoType(type) {
   return s("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" },
@@ -667,7 +681,7 @@ function rendreGraphes() {
   remplacer($("c-centraux"), 
     h("header", null, h("div", null, h("h3", { text: "Comptes les plus centraux du réseau de transferts" }), h("p", { class: "sous-titre", text: "PageRank calculé avec GraphX (Scala) sur le graphe des transferts entre comptes" }))),
     centraux.length ? h("div", { class: "defile" }, tableSimple([{ nom: "Compte", mono: 1 }, { nom: "PageRank", n: 1 }, { nom: "Transferts reçus de", n: 1 }, { nom: "Transferts émis vers", n: 1 }, { nom: "Taille de la composante", n: 1 }],
-      centraux.map((c) => [c.id, fDecimal.format(c.pagerank), `${entier(c.in_degree)} comptes`, `${entier(c.out_degree)} comptes`, entier(c.component_size)])))
+      centraux.map((c) => [c.id, fDecimal.format(c.pagerank), nbComptes(c.in_degree), nbComptes(c.out_degree), entier(c.component_size)])))
       : h("div", { class: "vide", text: "Les métriques GraphX (lake/gold/graphx_wallet_metrics) ne sont pas encore disponibles." }));
   const ses = d.sessions || {};
   remplacer($("c-sessions"), 

@@ -414,7 +414,11 @@ bilan["comparaison"] = {
     "memes_composantes": bool(memes_composantes), "ecart_max_pagerank": ecart_pagerank,
     "top10_pagerank_commun": len(top_gf & top_gx), "temps": temps.to_dict("records"),
     "duree_totale_spark_shell_s": duree_graphx_totale, "graphx": bilan_graphx,
-    "temps_graphframes_s": durees_gf}
+    "temps_graphframes_s": durees_gf,
+    "comptes_centraux": [
+        {"id": r.id, "pagerank": round(float(r.gx_pagerank), 2), "recus_de": int(r.gx_in), "emis_vers": int(r.gx_out),
+         "taille_composante": int(r.gx_component_size)}
+        for r in comparaison.nlargest(6, "gx_pagerank").itertuples()]}
 temps
 
 # %% [markdown]
@@ -602,98 +606,157 @@ relu.select("anomaly_type", "entity_id", "indicateur", "valeur", "seuil", "justi
 # ### Représentation visuelle de sous-graphes suspects
 
 # %%
+import math
+
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.patheffects as effets
 import matplotlib.pyplot as plt
-import networkx as nx
 from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch
 
 COULEURS = {"wallet": "#257de0", "device": "#f47230", "merchant": "#00b894"}
 LIBELLES = {"wallet": "compte", "device": "appareil", "merchant": "commerçant"}
-ENCRE, ENCRE_2, CRITIQUE = "#191919", "#666666", "#dc3c3d"
+ENCRE, ENCRE_2, TRAIT, POINTE, CRITIQUE = "#191919", "#666666", "#c2c2c2", "#8a8a8a", "#dc3c3d"
+HALO = [effets.withStroke(linewidth=2.2, foreground="#ffffff")]
 
 
-def dessiner(ax, aretes, positions, suspects, titre, sous_titre, etiquettes=None, grands=()):
-    graphe = nx.DiGraph()
-    for src, dst, libelle in aretes:
-        graphe.add_edge(src, dst, libelle=libelle)
-    noeuds = list(graphe.nodes)
-    tailles = [900 if n in grands else 330 for n in noeuds]
-    nx.draw_networkx_edges(graphe, positions, ax=ax, edge_color="#9a9a9a", width=1.1, arrows=True,
-                           arrowstyle="-|>", arrowsize=11, node_size=tailles, connectionstyle="arc3,rad=0.06")
-    nx.draw_networkx_nodes(graphe, positions, ax=ax, nodelist=noeuds, node_size=tailles,
-                           node_color=[COULEURS[type_de.get(n, "wallet")] for n in noeuds],
-                           edgecolors=[CRITIQUE if n in suspects else "#ffffff" for n in noeuds],
-                           linewidths=[2.6 if n in suspects else 1.5 for n in noeuds])
-    if etiquettes:
-        nx.draw_networkx_labels(graphe, positions, labels=etiquettes, ax=ax, font_size=7.5, font_color=ENCRE,
-                                bbox={"boxstyle": "round,pad=0.18", "fc": "#ffffff", "ec": "none", "alpha": 0.85})
-    libelles_aretes = {(s, d): l for s, d, l in aretes if l}
-    if libelles_aretes:
-        nx.draw_networkx_edge_labels(graphe, positions, edge_labels=libelles_aretes, ax=ax, font_size=7,
-                                     font_color=ENCRE_2, rotate=False,
-                                     bbox={"boxstyle": "round,pad=0.12", "fc": "#ffffff", "ec": "none"})
-    ax.set_title(titre, loc="left", fontsize=11, fontweight="bold", color=ENCRE, pad=16)
-    ax.text(0, 1.015, sous_titre, transform=ax.transAxes, fontsize=8.5, color=ENCRE_2, va="bottom")
-    ax.margins(0.16)
-    ax.axis("off")
+def rayon_pt(aire):
+    """Rayon, en points, d'un marqueur matplotlib dont l'aire est donnée en points²."""
+    return math.sqrt(aire / math.pi)
 
 
-def etoile(centre, feuilles, rayon=1.0):
-    positions = nx.circular_layout(feuilles, scale=rayon)
-    positions[centre] = (0.0, 0.0)
+def cercle(elements, ouverture=0.0, rayons=(1.0,)):
+    """Répartit les éléments sur un cercle. `ouverture` laisse un secteur libre à droite (en degrés) ;
+    plusieurs `rayons` sont alternés pour que des sommets nombreux ne se chevauchent pas."""
+    n, positions = len(elements), {}
+    for i, element in enumerate(elements):
+        if ouverture:
+            angle = -ouverture / 2 - (360.0 - ouverture) * i / max(n - 1, 1)
+        else:
+            angle = 90.0 - 360.0 * i / n
+        r = rayons[i % len(rayons)]
+        positions[element] = (r * math.cos(math.radians(angle)), r * math.sin(math.radians(angle)))
     return positions
 
 
-figure, axes = plt.subplots(1, 3, figsize=(16.5, 6.2), facecolor="#ffffff")
+def etiqueter(ax, position, texte, vers=(0.0, -1.0), ecart=8.0, encadre=False, taille=6.5, couleur=ENCRE):
+    """Écrit `texte` à `ecart` points du sommet dans la direction `vers` : le texte ne recouvre pas le sommet."""
+    dx, dy = vers
+    ax.annotate(texte, xy=position, xytext=(dx * ecart, dy * ecart), textcoords="offset points",
+                ha="left" if dx > 0.35 else "right" if dx < -0.35 else "center",
+                va="bottom" if dy > 0.35 else "top" if dy < -0.35 else "center",
+                fontsize=taille, color=couleur, zorder=6, linespacing=1.25,
+                path_effects=None if encadre else HALO,
+                bbox={"boxstyle": "round,pad=0.2", "fc": "#ffffff", "ec": "none", "alpha": 0.92} if encadre else None)
 
-# (a) appareil partagé
+
+def dessiner(ax, aretes, positions, tailles, signales, titre, sous_titre, cadre=(-1.6, 1.6), taille_pointe=4.2):
+    """Trace un sous-graphe. `aretes` : (source, destination, pointe) ; `pointe` vaut 1 pour une flèche à
+    l'arrivée, sinon la fraction du trajet où placer la pointe (arêtes nombreuses vers un même sommet)."""
+    for src, dst, pointe in aretes:
+        (x0, y0), (x1, y1) = positions[src], positions[dst]
+        if pointe >= 1:
+            ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>", mutation_scale=8, color=POINTE,
+                                         linewidth=0.9, shrinkA=rayon_pt(tailles[src]) + 4.5,
+                                         shrinkB=rayon_pt(tailles[dst]) + 4.5, zorder=1))
+            continue
+        ax.plot([x0, x1], [y0, y1], color=TRAIT, linewidth=0.6, zorder=1)
+        orientation = math.degrees(math.atan2(y1 - y0, x1 - x0)) - 90.0
+        ax.plot([x0 + pointe * (x1 - x0)], [y0 + pointe * (y1 - y0)], marker=(3, 0, orientation),
+                markersize=taille_pointe, color=POINTE, linestyle="", zorder=2)
+    for sommet in signales:  # anneau rouge séparé du sommet par un liseré blanc
+        x, y = positions[sommet]
+        r = rayon_pt(tailles[sommet])
+        ax.scatter([x], [y], s=math.pi * (r + 3.6) ** 2, color=CRITIQUE, linewidths=0, zorder=3)
+        ax.scatter([x], [y], s=math.pi * (r + 1.8) ** 2, color="#ffffff", linewidths=0, zorder=3)
+    noeuds = list(positions)
+    ax.scatter([positions[n][0] for n in noeuds], [positions[n][1] for n in noeuds],
+               s=[tailles[n] for n in noeuds], c=[COULEURS[type_de.get(n, "wallet")] for n in noeuds],
+               edgecolors="#ffffff", linewidths=0.6, zorder=4)
+    ax.text(0.0, 1.085, titre, transform=ax.transAxes, fontsize=9, fontweight="bold", color=ENCRE, va="bottom")
+    ax.text(0.0, 1.005, sous_titre, transform=ax.transAxes, fontsize=7, color=ENCRE_2, va="bottom")
+    ax.set_xlim(*cadre)
+    ax.set_ylim(-1.3, 1.3)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+
+def montant(valeur):
+    return f"{valeur:,.0f} MAD".replace(",", " ")
+
+
+GRAND, MOYEN, PETIT = 250, 80, 18
+figure, axes = plt.subplots(1, 3, figsize=(7.4, 2.8), facecolor="#ffffff")
+
+# (a) appareil partagé : chaque compte pointe vers l'appareil qu'il utilise
 appareil = suspects_appareils.sort_values("nb_comptes", ascending=False).iloc[0]
-liens = aretes_app[aretes_app.dst == appareil.device_id]
-dessiner(axes[0], [(r.src, r.dst, "") for r in liens.itertuples()],
-         etoile(appareil.device_id, sorted(liens.src)), {appareil.device_id},
-         "Appareil partagé", f"{appareil.nb_comptes} comptes utilisent l'appareil {appareil.device_id}",
-         etiquettes={appareil.device_id: appareil.device_id, **{c: c for c in sorted(liens.src)[:3]}},
-         grands={appareil.device_id})
+comptes_app = sorted(aretes_app[aretes_app.dst == appareil.device_id].src)
+positions = {**cercle(comptes_app), appareil.device_id: (0.0, 0.0)}
+dessiner(axes[0], [(c, appareil.device_id, 0.38) for c in comptes_app], positions,
+         {**{c: MOYEN for c in comptes_app}, appareil.device_id: GRAND}, {appareil.device_id},
+         "Appareil partagé", f"{appareil.nb_comptes} comptes utilisent le même appareil")
+etiqueter(axes[0], (0.0, 0.0), appareil.device_id, ecart=rayon_pt(GRAND) + 6, encadre=True)
+for compte in comptes_app[3:6]:  # quelques comptes nommés, à titre d'exemple
+    etiqueter(axes[0], positions[compte], compte, vers=positions[compte], ecart=rayon_pt(MOYEN) + 3)
 
-# (b) transfert circulaire
+# (b) transfert circulaire : les mêmes fonds reviennent à leur point de départ
 cycle = suspects_cycles.iloc[0]
 membres = [cycle.compte_a, cycle.compte_b, cycle.compte_c]
-aretes_cycle = []
-for src, dst in zip(membres, membres[1:] + membres[:1]):
+virements = list(zip(membres, membres[1:] + membres[:1]))
+positions = dict(zip(membres, [(0.0, 0.78), (0.98, -0.74), (-0.98, -0.74)]))
+dessiner(axes[1], [(src, dst, 1) for src, dst in virements], positions, {m: GRAND for m in membres}, set(membres),
+         "Transfert circulaire", f"Les fonds font {cycle.nb_tours} fois le tour de 3 comptes")
+for membre, vers in zip(membres, [(0, 1), (0, -1), (0, -1)]):
+    etiqueter(axes[1], positions[membre], membre, vers=vers, ecart=rayon_pt(GRAND) + 6)
+for (src, dst), vers in zip(virements, [(1, 0.4), (0, -1), (-1, 0.4)]):
     lien = aretes_tr[(aretes_tr.src == src) & (aretes_tr.dst == dst)].iloc[0]
-    aretes_cycle.append((src, dst, f"{lien.nb_transactions} virements\n{lien.montant_total_mad:,.0f} MAD".replace(",", " ")))
-dessiner(axes[1], aretes_cycle, nx.circular_layout(membres, scale=0.8), set(membres),
-         "Transfert circulaire", f"Cycle A → B → C → A parcouru {cycle.nb_tours} fois",
-         etiquettes={m: m for m in membres}, grands=set(membres))
+    milieu = ((positions[src][0] + positions[dst][0]) / 2, (positions[src][1] + positions[dst][1]) / 2)
+    etiqueter(axes[1], milieu, f"{lien.nb_transactions} virements\n{montant(lien.montant_total_mad)}",
+              vers=vers, ecart=7, taille=6.2, couleur=ENCRE_2)
 
-# (c) compte collecteur et ce qu'il fait de l'argent
+# (c) compte collecteur : de nombreux petits virements entrants, puis ce qu'il fait de l'argent
 collecteur = suspects_collecteurs.iloc[0]
-entrants = aretes_tr[aretes_tr.dst == collecteur.id].sort_values("montant_total_mad", ascending=False)
-sorties = aretes_pd[(aretes_pd.src == collecteur.id) & (aretes_pd.relationship.isin(["PAYS", "TRANSFERS_TO"]))]
-aretes_collecteur = [(r.src, r.dst, "") for r in entrants.itertuples()] + \
-                    [(r.src, r.dst, f"{r.montant_total_mad:,.0f} MAD".replace(",", " ")) for r in sorties.itertuples()]
-positions = etoile(collecteur.id, sorted(entrants.src))
-for i, r in enumerate(sorties.itertuples()):
-    positions[r.dst] = (1.55, 0.5 - i * 0.5)
-dessiner(axes[2], aretes_collecteur, positions, {collecteur.id},
-         "Compte collecteur",
-         f"{collecteur.id} reçoit {collecteur.nb_virements_recus} petits virements de {collecteur.nb_expediteurs} comptes",
-         etiquettes={collecteur.id: collecteur.id, **{r.dst: r.dst for r in sorties.itertuples()}},
-         grands={collecteur.id})
+expediteurs = sorted(aretes_tr[aretes_tr.dst == collecteur.id].src)
+sorties = aretes_pd[(aretes_pd.src == collecteur.id) & aretes_pd.relationship.isin(["PAYS", "TRANSFERS_TO"])
+                    & ~aretes_pd.dst.isin(expediteurs)].sort_values("montant_total_mad", ascending=False).head(2)
+positions = {**cercle(expediteurs, ouverture=26.0 + 18.0 * max(len(sorties) - 1, 0), rayons=(1.12,)),
+             collecteur.id: (0.0, 0.0)}
+tailles = {**{e: PETIT for e in expediteurs}, collecteur.id: GRAND}
+# pointes en quinconce : 56 flèches arrivant au même sommet se recouvriraient
+aretes_collecteur = [(e, collecteur.id, 0.52 if i % 2 else 0.34) for i, e in enumerate(expediteurs)]
+for i, sortie in enumerate(sorties.itertuples()):
+    positions[sortie.dst] = (1.62, 0.0 if len(sorties) == 1 else 0.32 - 0.64 * i)
+    tailles[sortie.dst] = MOYEN
+    aretes_collecteur.append((collecteur.id, sortie.dst, 1))
+dessiner(axes[2], aretes_collecteur, positions, tailles, {collecteur.id}, "Compte collecteur",
+         f"{collecteur.nb_virements_recus} petits virements venus de {collecteur.nb_expediteurs} comptes",
+         cadre=(-1.27, 1.93), taille_pointe=3.0)
+etiqueter(axes[2], (0.0, 0.0), collecteur.id, ecart=rayon_pt(GRAND) + 6, encadre=True)
+for i, sortie in enumerate(sorties.itertuples()):  # au plus deux sorties : la première au-dessus, l'autre en dessous
+    etiqueter(axes[2], positions[sortie.dst], f"{sortie.dst}\n{montant(sortie.montant_total_mad)}",
+              vers=(0, 1) if (len(sorties) > 1 and i == 0) else (0, -1), ecart=rayon_pt(MOYEN) + 3)
 
-legende = [Line2D([0], [0], marker="o", linestyle="", markersize=10, markerfacecolor=COULEURS[t],
+legende = [Line2D([0], [0], marker="o", linestyle="", markersize=6.5, markerfacecolor=COULEURS[t],
                   markeredgecolor="#ffffff", label=LIBELLES[t]) for t in ["wallet", "device", "merchant"]]
-legende.append(Line2D([0], [0], marker="o", linestyle="", markersize=10, markerfacecolor="#ffffff",
-                      markeredgecolor=CRITIQUE, markeredgewidth=2.4, label="élément signalé (seuil dépassé)"))
-figure.legend(handles=legende, loc="lower center", ncol=4, frameon=False, fontsize=9, labelcolor=ENCRE_2)
-figure.suptitle("Sous-graphes suspects détectés dans le graphe comptes – appareils – bénéficiaires",
-                x=0.012, ha="left", fontsize=13, fontweight="bold", color=ENCRE)
-figure.tight_layout(rect=(0, 0.05, 1, 0.94))
+legende.append(Line2D([0], [0], marker="o", linestyle="", markersize=6.5, markerfacecolor="#ffffff",
+                      markeredgecolor=CRITIQUE, markeredgewidth=1.6, label="élément signalé (seuil dépassé)"))
+legende.append(Line2D([0], [0], marker=(3, 0, -90), markersize=4.5, markerfacecolor=POINTE, markeredgecolor=POINTE,
+                      color=TRAIT, linewidth=0.8, label="sens de l'opération"))
+figure.legend(handles=legende, loc="lower center", ncol=5, frameon=False, fontsize=7, labelcolor=ENCRE_2,
+              handletextpad=0.4, columnspacing=1.8)
+figure.subplots_adjust(left=0.01, right=0.99, top=0.84, bottom=0.10, wspace=0.03)
 CAPTURES.mkdir(parents=True, exist_ok=True)
-figure.savefig(CAPTURES / "p6_sous_graphes_suspects.png", dpi=170, facecolor="#ffffff")
+figure.savefig(CAPTURES / "p6_sous_graphes_suspects.png", dpi=300, facecolor="#ffffff")
+figure.set_dpi(150)
 display(figure)
 plt.close(figure)
+
+# %% [markdown]
+# La figure est enregistrée dans `rapport/captures/p6_sous_graphes_suspects.png` (le backend `Agg`, choisi
+# pour ne dépendre d'aucun affichage, ne la montre pas dans la sortie de la cellule) :
+#
+# ![Sous-graphes suspects : un exemple par type d'anomalie](../rapport/captures/p6_sous_graphes_suspects.png)
 
 # %% [markdown]
 # ### Métriques pour le tableau de bord conformité

@@ -1,0 +1,153 @@
+{
+  "micro_batches_console": {
+    "A": 6,
+    "B": 6,
+    "C": 62
+  },
+  "bronze": {
+    "messages": 87385,
+    "fichiers": 120,
+    "non_decodables": 0
+  },
+  "retards": [
+    {
+      "lancement": 1,
+      "retard": "1. à l'heure (< 1 min)",
+      "evenements": 9271,
+      "ignores": 0,
+      "part ignorée": 0.0
+    },
+    {
+      "lancement": 1,
+      "retard": "2. en retard de 1 à 10 min",
+      "evenements": 260,
+      "ignores": 0,
+      "part ignorée": 0.0
+    },
+    {
+      "lancement": 1,
+      "retard": "3. en retard de plus de 10 min",
+      "evenements": 22,
+      "ignores": 0,
+      "part ignorée": 0.0
+    },
+    {
+      "lancement": 2,
+      "retard": "1. à l'heure (< 1 min)",
+      "evenements": 11071,
+      "ignores": 0,
+      "part ignorée": 0.0
+    },
+    {
+      "lancement": 2,
+      "retard": "2. en retard de 1 à 10 min",
+      "evenements": 357,
+      "ignores": 0,
+      "part ignorée": 0.0
+    },
+    {
+      "lancement": 2,
+      "retard": "3. en retard de plus de 10 min",
+      "evenements": 198,
+      "ignores": 37,
+      "part ignorée": 0.187
+    }
+  ],
+  "exemples_retard": [
+    {
+      "lancement": 2,
+      "batch": 17,
+      "tx_id": "TX-00025696",
+      "status": "COMPLETED",
+      "city": "Fes",
+      "event_time": "2026-12-18T13:46:35.000",
+      "arrivee": "2026-12-18T14:01:29.076",
+      "retard_min": 14.9,
+      "watermark": "2026-12-18T13:50:59.000",
+      "fenetre_fin": "2026-12-18T13:50:00.000",
+      "ignore": true
+    },
+    {
+      "lancement": 2,
+      "batch": 19,
+      "tx_id": "TX-00026031",
+      "status": "AUTHORIZED",
+      "city": "Casablanca",
+      "event_time": "2026-12-18T13:47:23.000",
+      "arrivee": "2026-12-18T14:02:11.661",
+      "retard_min": 14.8,
+      "watermark": "2026-12-18T13:51:39.000",
+      "fenetre_fin": "2026-12-18T13:50:00.000",
+      "ignore": true
+    },
+    {
+      "lancement": 2,
+      "batch": 6,
+      "tx_id": "TX-00024300",
+      "status": "AUTHORIZED",
+      "city": "Kenitra",
+      "event_time": "2026-12-18T13:43:01.000",
+      "arrivee": "2026-12-18T13:57:53.949",
+      "retard_min": 14.9,
+      "watermark": "2026-12-18T13:47:19.000",
+      "fenetre_fin": "2026-12-18T13:50:00.000",
+      "ignore": false
+    },
+    {
+      "lancement": 2,
+      "batch": 12,
+      "tx_id": "TX-00025048",
+      "status": "COMPLETED",
+      "city": "Marrakech",
+      "event_time": "2026-12-18T13:44:58.000",
+      "arrivee": "2026-12-18T13:59:52.198",
+      "retard_min": 14.9,
+      "watermark": "2026-12-18T13:49:19.000",
+      "fenetre_fin": "2026-12-18T13:50:00.000",
+      "ignore": false
+    },
+    {
+      "lancement": 2,
+      "batch": 1,
+      "tx_id": "TX-00027741",
+      "status": "AUTHORIZED",
+      "city": "Marrakech",
+      "event_time": "2026-12-18T13:51:34.000",
+      "arrivee": "2026-12-18T13:56:05.782",
+      "retard_min": 4.5,
+      "watermark": "1970-01-01T00:00:00.000",
+      "fenetre_fin": "2026-12-18T14:00:00.000",
+      "ignore": false
+    }
+  ],
+  "watermark": {
+    "lancements": 2,
+    "micro_batches": 54,
+    "lignes_ignorees_spark": 30,
+    "lignes_ignorees_recalcul": 30,
+    "evenements_ignores": 37,
+    "evenements_tres_en_retard": 73,
+    "dont_ignores": 24,
+    "concordance": true,
+    "par_lancement": [
+      {
+        "lancement": 1,
+        "micro_batches": 24,
+        "debut": "13:47:50",
+        "fin": "13:55:20",
+        "lignes": 9553,
+        "ignorees_spark": 0,
+        "evenements_ignores": 0
+      },
+      {
+        "lancement": 2,
+        "micro_batches": 28,
+        "debut": "13:56:23",
+        "fin": "14:05:20",
+        "lignes": 11626,
+        "ignorees_spark": 30,
+        "evenements_ignores": 37
+      }
+    ]
+  }
+}

@@ -1,0 +1,279 @@
+{
+  "silver": {
+    "lignes": 85266,
+    "cles_distinctes": 85266,
+    "partitions": 10
+  },
+  "gold": {
+    "kpi_lignes": 90,
+    "rejet_lignes": 190,
+    "sessions": 16046
+  },
+  "delta": {
+    "versions_kpi": 53,
+    "operations": {
+      "MERGE": 52,
+      "CREATE TABLE": 1
+    }
+  },
+  "coherence_gold_silver": {
+    "fenetres": 90,
+    "identiques": 80,
+    "ecart_total_evenements": 22,
+    "evenements_gold": 85284,
+    "evenements_silver": 85266
+  },
+  "ecarts_watermark": {
+    "absents_de_silver": 443,
+    "retard_minimal_min": 10.53,
+    "retard_median_min": 13.06,
+    "retard_maximal_min": 15.01,
+    "evenements_de_reference": 85709,
+    "en_retard_de_plus_de_10_min": 1000,
+    "dont_gardes_par_silver": 557,
+    "evenements_exact": 85709,
+    "evenements_gold": 85284,
+    "evenements_silver": 85266,
+    "fenetres_gold_hors_bornes": 0,
+    "fenetres_silver_hors_bornes": 0
+  },
+  "continuite_offsets": [
+    {
+      "requête": "bronze_transactions_raw",
+      "micro-batches": 118,
+      "lancements": 7,
+      "ruptures d'offsets": 1,
+      "micro-batches absents du journal": [
+        81,
+        82
+      ],
+      "ruptures raccordées par le checkpoint": 1,
+      "messages lus": 82568,
+      "messages hors journal": 4817,
+      "offsets de fin": "{\"0\": 28979, \"1\": 28631, \"2\": 29775}"
+    },
+    {
+      "requête": "gold_device_sessions",
+      "micro-batches": 31,
+      "lancements": 3,
+      "ruptures d'offsets": 0,
+      "micro-batches absents du journal": [],
+      "ruptures raccordées par le checkpoint": 0,
+      "messages lus": 87385,
+      "messages hors journal": 0,
+      "offsets de fin": "{\"0\": 28979, \"1\": 28631, \"2\": 29775}"
+    },
+    {
+      "requête": "gold_kpi_city_10min",
+      "micro-batches": 52,
+      "lancements": 3,
+      "ruptures d'offsets": 0,
+      "micro-batches absents du journal": [],
+      "ruptures raccordées par le checkpoint": 0,
+      "messages lus": 87385,
+      "messages hors journal": 0,
+      "offsets de fin": "{\"0\": 28979, \"1\": 28631, \"2\": 29775}"
+    },
+    {
+      "requête": "gold_reject_rate_sliding",
+      "micro-batches": 53,
+      "lancements": 3,
+      "ruptures d'offsets": 0,
+      "micro-batches absents du journal": [],
+      "ruptures raccordées par le checkpoint": 0,
+      "messages lus": 87385,
+      "messages hors journal": 0,
+      "offsets de fin": "{\"0\": 28979, \"1\": 28631, \"2\": 29775}"
+    },
+    {
+      "requête": "silver_transactions_clean",
+      "micro-batches": 57,
+      "lancements": 3,
+      "ruptures d'offsets": 0,
+      "micro-batches absents du journal": [],
+      "ruptures raccordées par le checkpoint": 0,
+      "messages lus": 87385,
+      "messages hors journal": 0,
+      "offsets de fin": "{\"0\": 28979, \"1\": 28631, \"2\": 29775}"
+    }
+  ],
+  "reprises": [
+    {
+      "reprise": 1,
+      "interruption_s": 176.551,
+      "dernier_batch_avant": 40,
+      "offsets_avant": {
+        "2": 11664,
+        "1": 10932,
+        "0": 11528
+      },
+      "premier_batch_apres": 41,
+      "offsets_de_depart_apres": {
+        "2": 11664,
+        "1": 10932,
+        "0": 11528
+      },
+      "reprise_au_bon_offset": true,
+      "lignes_rattrapees": 3684,
+      "micro_batches_de_rattrapage": 1,
+      "debit_rattrapage_lignes_s": 171.16572968452354
+    },
+    {
+      "reprise": 2,
+      "interruption_s": 9976.912,
+      "dernier_batch_avant": 53,
+      "offsets_avant": {
+        "2": 15247,
+        "1": 14298,
+        "0": 14948
+      },
+      "premier_batch_apres": 54,
+      "offsets_de_depart_apres": {
+        "2": 15247,
+        "1": 14298,
+        "0": 14948
+      },
+      "reprise_au_bon_offset": true,
+      "lignes_rattrapees": 42892,
+      "micro_batches_de_rattrapage": 3,
+      "debit_rattrapage_lignes_s": 1744.9611726725416
+    }
+  ],
+  "reprise": {
+    "reprise": 1,
+    "interruption_s": 176.551,
+    "dernier_batch_avant": 40,
+    "offsets_avant": {
+      "2": 11664,
+      "1": 10932,
+      "0": 11528
+    },
+    "premier_batch_apres": 41,
+    "offsets_de_depart_apres": {
+      "2": 11664,
+      "1": 10932,
+      "0": 11528
+    },
+    "reprise_au_bon_offset": true,
+    "lignes_rattrapees": 3684,
+    "micro_batches_de_rattrapage": 1,
+    "debit_rattrapage_lignes_s": 171.16572968452354
+  },
+  "controles": [
+    {
+      "contrôle": "avant_arret",
+      "heure (UTC)": "11:13:13",
+      "messages Kafka": 35204,
+      "messages validés (checkpoint Bronze)": 34701,
+      "lignes Bronze": 34701,
+      "(partition, offset) distincts": 34701,
+      "Bronze sans perte ni doublon": true,
+      "lignes Silver": 33231,
+      "(tx_id, status) distincts": 33231,
+      "Silver sans doublon": true,
+      "doublons écartés": 646,
+      "hors watermark": 247,
+      "lignes Gold KPI": 40,
+      "version Delta": 39
+    },
+    {
+      "contrôle": "final",
+      "heure (UTC)": "14:11:14",
+      "messages Kafka": 87385,
+      "messages validés (checkpoint Bronze)": 87385,
+      "lignes Bronze": 87385,
+      "(partition, offset) distincts": 87385,
+      "Bronze sans perte ni doublon": true,
+      "lignes Silver": 85266,
+      "(tx_id, status) distincts": 85266,
+      "Silver sans doublon": true,
+      "doublons écartés": 1676,
+      "hors watermark": 443,
+      "lignes Gold KPI": 90,
+      "version Delta": 52
+    }
+  ],
+  "mesures_requetes": [
+    {
+      "requête": "bronze_transactions_raw",
+      "micro-batches": 118,
+      "lignes par micro-batch (médiane)": 614,
+      "durée médiane (s)": 1.32,
+      "durée p95 (s)": 7.54,
+      "débit de traitement max (lignes/s)": 1023.0,
+      "lignes hors watermark (cumul)": 0,
+      "lignes d'état (dernier batch)": 0
+    },
+    {
+      "requête": "gold_device_sessions",
+      "micro-batches": 31,
+      "lignes par micro-batch (médiane)": 1233,
+      "durée médiane (s)": 9.36,
+      "durée p95 (s)": 34.68,
+      "débit de traitement max (lignes/s)": 850.0,
+      "lignes hors watermark (cumul)": 356,
+      "lignes d'état (dernier batch)": 31893
+    },
+    {
+      "requête": "gold_kpi_city_10min",
+      "micro-batches": 52,
+      "lignes par micro-batch (médiane)": 620,
+      "durée médiane (s)": 11.56,
+      "durée p95 (s)": 23.44,
+      "débit de traitement max (lignes/s)": 864.0,
+      "lignes hors watermark (cumul)": 432,
+      "lignes d'état (dernier batch)": 26713
+    },
+    {
+      "requête": "gold_reject_rate_sliding",
+      "micro-batches": 53,
+      "lignes par micro-batch (médiane)": 619,
+      "durée médiane (s)": 11.69,
+      "durée p95 (s)": 22.93,
+      "débit de traitement max (lignes/s)": 726.0,
+      "lignes hors watermark (cumul)": 434,
+      "lignes d'état (dernier batch)": 26749
+    },
+    {
+      "requête": "silver_transactions_clean",
+      "micro-batches": 57,
+      "lignes par micro-batch (médiane)": 619,
+      "durée médiane (s)": 3.14,
+      "durée p95 (s)": 13.9,
+      "débit de traitement max (lignes/s)": 1745.0,
+      "lignes hors watermark (cumul)": 451,
+      "lignes d'état (dernier batch)": 26688
+    }
+  ],
+  "latence_silver_s": {
+    "attente_p50": 16.2,
+    "attente_p95": 57.2,
+    "attente_p99": 84.1,
+    "micro_batch_p50": 3.1,
+    "micro_batch_p95": 13.9,
+    "bout_en_bout_p50": 19.3,
+    "bout_en_bout_p95": 71.1,
+    "evenements_traites_en_rattrapage": 50986,
+    "part_en_rattrapage": 0.598,
+    "attente_max_apres_arret": 9977.0
+  },
+  "part_evenements_en_retard_silver": 0.0329,
+  "temps_requetes": [
+    {
+      "requête": "Silver : montant encaissé par ville (toutes partitions)",
+      "temps médian (s)": 6.56
+    },
+    {
+      "requête": "Silver : montant encaissé à Casablanca (élagage de partitions)",
+      "temps médian (s)": 0.69
+    },
+    {
+      "requête": "Gold : montant encaissé par ville (KPI pré-agrégés)",
+      "temps médian (s)": 0.18
+    },
+    {
+      "requête": "Gold : Casablanca, dernière fenêtre",
+      "temps médian (s)": 0.08
+    }
+  ]
+}

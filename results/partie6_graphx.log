@@ -1,0 +1,67 @@
+Spark context Web UI available at http://jupyter:4040
+Spark context available as 'sc' (master = spark://spark-master:7077, app id = app-20261218141843-0010).
+Spark session available as 'spark'.
+
+Graphe complet : 10857 sommets, 22053 arêtes
+Sommets par type  : (device,5595), (merchant,300), (wallet,4962)
+Arêtes par relation : (PAYS,11490), (TRANSFERS_TO,4937), (USES_DEVICE,5626)
+Graphe des transferts : 4962 comptes, 4937 arêtes TRANSFERS_TO
+
+[durée] degrees                         0.34 s
+[durée] inDegrees                       0.21 s
+[durée] outDegrees                      0.23 s
+[durée] connectedComponents             9.91 s
+[durée] pageRank(tol=1e-4)              7.30 s
+[durée] écriture Parquet                5.52 s
+
+Top 10 des comptes par degré entrant (expéditeurs distincts) :
++-------+---------+----------+------+------------------+
+|id     |in_degree|out_degree|degree|pagerank          |
++-------+---------+----------+------+------------------+
+|W-12306|71       |0         |71    |38.44473250573171 |
+|W-11265|62       |0         |62    |30.66268110788752 |
+|W-10275|57       |2         |59    |32.74041283023939 |
+|W-13568|6        |1         |7     |4.4018486340693075|
+|W-12095|5        |0         |5     |4.70060802795947  |
+|W-13979|5        |1         |6     |3.923889917394485 |
+|W-14187|5        |0         |5     |3.426643358191115 |
+|W-11785|5        |3         |8     |3.1916139736503415|
+|W-10010|5        |1         |6     |2.9478100672986485|
+|W-11138|5        |0         |5     |2.588910990911178 |
++-------+---------+----------+------+------------------+
+only showing top 10 rows
+
+Top 10 des comptes par PageRank :
++-------+------------------+---------+----------+--------------+
+|id     |pagerank          |in_degree|out_degree|component_size|
++-------+------------------+---------+----------+--------------+
+|W-12306|38.44473250573171 |71       |0         |3908          |
+|W-10275|32.74041283023939 |57       |2         |3908          |
+|W-11265|30.66268110788752 |62       |0         |3908          |
+|W-10234|14.500747260632142|2        |1         |3908          |
+|W-13722|14.371354783589716|1        |0         |3908          |
+|W-10940|12.782146158268853|1        |1         |3908          |
+|W-13002|11.321503565266493|1        |2         |3908          |
+|W-14121|6.324155307693057 |3        |3         |3908          |
+|W-11971|6.173280236172849 |2        |1         |3908          |
+|W-13362|6.109757423307989 |2        |1         |3908          |
++-------+------------------+---------+----------+--------------+
+only showing top 10 rows
+
+Composantes connexes du graphe des transferts (taille -> nombre de composantes) :
++--------------+--------------+
+|component_size|nb_composantes|
++--------------+--------------+
+|3908          |1             |
+|8             |1             |
+|7             |1             |
+|5             |8             |
+|4             |9             |
+|3             |37            |
+|2             |111           |
+|1             |630           |
++--------------+--------------+
+
+798 composantes, la plus grande regroupe 3908 comptes ; 630 comptes sans transfert ; somme des PageRank = 4962.00
+
+Métriques écrites dans s3a://lake/gold/graphx_wallet_metrics ; bilan dans /opt/workspace/results/partie6_graphx.json

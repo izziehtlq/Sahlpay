@@ -1,0 +1,13 @@
+{
+  "spark": "3.5.10",
+  "scala": "2.12.18",
+  "master": "spark://spark-master:7077",
+  "sommets": 10857,
+  "aretes": 22053,
+  "comptes_graphe_transferts": 4962,
+  "aretes_transferts": 4937,
+  "composantes_connexes": 798,
+  "plus_grande_composante": 3908,
+  "comptes_sans_transfert": 630,
+  "durees_s": {"degrees": 0.343, "inDegrees": 0.213, "outDegrees": 0.225, "connectedComponents": 9.906, "pageRank(tol=1e-4)": 7.301, "écriture Parquet": 5.523}
+}

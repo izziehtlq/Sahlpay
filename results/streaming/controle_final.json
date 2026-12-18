@@ -1,0 +1,132 @@
+{
+  "etiquette": "final",
+  "horodatage_utc": "2026-12-18T14:11:14Z",
+  "kafka": {
+    "offsets_fin": {
+      "0": 28979,
+      "1": 28631,
+      "2": 29775
+    },
+    "messages": 87385
+  },
+  "checkpoints": {
+    "bronze_transactions_raw": {
+      "dernier_batch_planifie": 119,
+      "dernier_batch_valide": 119,
+      "offsets_planifies": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "offsets_valides": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "messages_valides": 87385,
+      "batch_en_cours_a_rejouer": false
+    },
+    "silver_transactions_clean": {
+      "dernier_batch_planifie": 57,
+      "dernier_batch_valide": 57,
+      "offsets_planifies": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "offsets_valides": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "messages_valides": 87385,
+      "batch_en_cours_a_rejouer": false
+    },
+    "gold_kpi_city_10min": {
+      "dernier_batch_planifie": 52,
+      "dernier_batch_valide": 52,
+      "offsets_planifies": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "offsets_valides": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "messages_valides": 87385,
+      "batch_en_cours_a_rejouer": false
+    },
+    "gold_reject_rate_sliding": {
+      "dernier_batch_planifie": 53,
+      "dernier_batch_valide": 53,
+      "offsets_planifies": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "offsets_valides": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "messages_valides": 87385,
+      "batch_en_cours_a_rejouer": false
+    },
+    "gold_device_sessions": {
+      "dernier_batch_planifie": 31,
+      "dernier_batch_valide": 31,
+      "offsets_planifies": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "offsets_valides": {
+        "0": 28979,
+        "1": 28631,
+        "2": 29775
+      },
+      "messages_valides": 87385,
+      "batch_en_cours_a_rejouer": false
+    }
+  },
+  "bronze": {
+    "lignes": 87385,
+    "couples_partition_offset_distincts": 87385,
+    "offsets_fin": {
+      "0": 28979,
+      "1": 28631,
+      "2": 29775
+    },
+    "messages_valides_par_le_checkpoint": 87385,
+    "offsets_contigus": true,
+    "aligne_sur": "offsets_valides",
+    "sans_perte_ni_doublon": true
+  },
+  "silver": {
+    "lignes": 85266,
+    "couples_tx_id_status_distincts": 85266,
+    "sans_doublon": true,
+    "messages_kafka_lus_par_silver": 87385,
+    "evenements_distincts_valides_attendus": 85709,
+    "absents_de_silver_car_hors_watermark": 443,
+    "doublons_ecartes": 1676
+  },
+  "gold_kpi_city_10min": {
+    "lignes": 90,
+    "version_delta": 52,
+    "cles_ville_fenetre_distinctes": 90,
+    "sans_doublon": true,
+    "evenements_agreges": 85284
+  },
+  "gold_reject_rate_sliding": {
+    "lignes": 190,
+    "version_delta": 53
+  },
+  "gold_device_sessions": {
+    "lignes": 16046,
+    "version_delta": 31
+  },
+  "duree_controle_s": 108.0
+}

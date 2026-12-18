@@ -1,0 +1,376 @@
+{
+  "versions": {
+    "Spark": "3.5.10",
+    "Scala": "2.12.18",
+    "GraphFrames (jar)": "graphframes-spark3_2.12-0.9.3.jar",
+    "graphframes-py": "0.9.3",
+    "GraphX": "spark-graphx_2.12-3.5.10.jar"
+  },
+  "graphe": {
+    "sommets": 10857,
+    "aretes": 22053,
+    "sommets_par_type": {
+      "device": 5595,
+      "merchant": 300,
+      "wallet": 4962
+    },
+    "aretes_par_relation": [
+      {
+        "relationship": "PAYS",
+        "aretes": 11490,
+        "transactions": 18209,
+        "montant_total_mad": 3724981.71
+      },
+      {
+        "relationship": "TRANSFERS_TO",
+        "aretes": 4937,
+        "transactions": 8129,
+        "montant_total_mad": 3655689.61
+      },
+      {
+        "relationship": "USES_DEVICE",
+        "aretes": 5626,
+        "transactions": 29218,
+        "montant_total_mad": 7380671.32
+      }
+    ],
+    "aretes_orphelines_exclues": 0,
+    "aretes_orphelines_restantes": 0
+  },
+  "comparaison": {
+    "comptes_compares": 4962,
+    "degres_identiques": 4962,
+    "composantes_graphframes": 798,
+    "composantes_graphx": 798,
+    "memes_composantes": true,
+    "ecart_max_pagerank": 1.2079226507921703e-13,
+    "top10_pagerank_commun": 10,
+    "temps": [
+      {
+        "calcul": "degrees",
+        "GraphFrames — PySpark, DataFrames (s)": 0.49,
+        "GraphX — Scala, RDD (s)": 0.343
+      },
+      {
+        "calcul": "inDegrees",
+        "GraphFrames — PySpark, DataFrames (s)": 0.56,
+        "GraphX — Scala, RDD (s)": 0.213
+      },
+      {
+        "calcul": "outDegrees",
+        "GraphFrames — PySpark, DataFrames (s)": 0.61,
+        "GraphX — Scala, RDD (s)": 0.225
+      },
+      {
+        "calcul": "connectedComponents",
+        "GraphFrames — PySpark, DataFrames (s)": 7.63,
+        "GraphX — Scala, RDD (s)": 9.906
+      },
+      {
+        "calcul": "pageRank(tol=1e-4)",
+        "GraphFrames — PySpark, DataFrames (s)": 4.87,
+        "GraphX — Scala, RDD (s)": 7.301
+      }
+    ],
+    "duree_totale_spark_shell_s": 78.2,
+    "graphx": {
+      "spark": "3.5.10",
+      "scala": "2.12.18",
+      "master": "spark://spark-master:7077",
+      "sommets": 10857,
+      "aretes": 22053,
+      "comptes_graphe_transferts": 4962,
+      "aretes_transferts": 4937,
+      "composantes_connexes": 798,
+      "plus_grande_composante": 3908,
+      "comptes_sans_transfert": 630,
+      "durees_s": {
+        "degrees": 0.343,
+        "inDegrees": 0.213,
+        "outDegrees": 0.225,
+        "connectedComponents": 9.906,
+        "pageRank(tol=1e-4)": 7.301,
+        "écriture Parquet": 5.523
+      }
+    },
+    "temps_graphframes_s": {
+      "motif appareils partagés": 1.59,
+      "motif transferts circulaires": 1.18,
+      "motif chaînes": 0.79,
+      "degrees": 0.49,
+      "inDegrees": 0.56,
+      "outDegrees": 0.61,
+      "connectedComponents (comptes–appareils)": 6.56,
+      "connectedComponents": 7.63,
+      "pageRank(tol=1e-4)": 4.87
+    },
+    "comptes_centraux": [
+      {
+        "id": "W-12306",
+        "pagerank": 38.44,
+        "recus_de": 71,
+        "emis_vers": 0,
+        "taille_composante": 3908
+      },
+      {
+        "id": "W-10275",
+        "pagerank": 32.74,
+        "recus_de": 57,
+        "emis_vers": 2,
+        "taille_composante": 3908
+      },
+      {
+        "id": "W-11265",
+        "pagerank": 30.66,
+        "recus_de": 62,
+        "emis_vers": 0,
+        "taille_composante": 3908
+      },
+      {
+        "id": "W-10234",
+        "pagerank": 14.5,
+        "recus_de": 2,
+        "emis_vers": 1,
+        "taille_composante": 3908
+      },
+      {
+        "id": "W-13722",
+        "pagerank": 14.37,
+        "recus_de": 1,
+        "emis_vers": 0,
+        "taille_composante": 3908
+      },
+      {
+        "id": "W-10940",
+        "pagerank": 12.78,
+        "recus_de": 1,
+        "emis_vers": 1,
+        "taille_composante": 3908
+      }
+    ]
+  },
+  "evaluation": [
+    {
+      "anomalie": "appareil partagé",
+      "injectés": 2,
+      "signalés": 2,
+      "retrouvés": 2,
+      "manqués": 0,
+      "faux positifs": 0,
+      "précision": 1.0,
+      "rappel": 1.0
+    },
+    {
+      "anomalie": "transfert circulaire",
+      "injectés": 3,
+      "signalés": 3,
+      "retrouvés": 3,
+      "manqués": 0,
+      "faux positifs": 0,
+      "précision": 1.0,
+      "rappel": 1.0
+    },
+    {
+      "anomalie": "compte collecteur",
+      "injectés": 3,
+      "signalés": 3,
+      "retrouvés": 3,
+      "manqués": 0,
+      "faux positifs": 0,
+      "précision": 1.0,
+      "rappel": 1.0
+    }
+  ],
+  "sensibilite_collecteurs": [
+    {
+      "seuil expéditeurs": 2,
+      "signalés": 1239,
+      "faux positifs": 1236,
+      "signalés (avec montant moyen <= 200)": 432,
+      "faux positifs (avec montant)": 429,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 3,
+      "signalés": 343,
+      "faux positifs": 340,
+      "signalés (avec montant moyen <= 200)": 116,
+      "faux positifs (avec montant)": 113,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 4,
+      "signalés": 85,
+      "faux positifs": 82,
+      "signalés (avec montant moyen <= 200)": 29,
+      "faux positifs (avec montant)": 26,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 5,
+      "signalés": 18,
+      "faux positifs": 15,
+      "signalés (avec montant moyen <= 200)": 7,
+      "faux positifs (avec montant)": 4,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 8,
+      "signalés": 3,
+      "faux positifs": 0,
+      "signalés (avec montant moyen <= 200)": 3,
+      "faux positifs (avec montant)": 0,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 10,
+      "signalés": 3,
+      "faux positifs": 0,
+      "signalés (avec montant moyen <= 200)": 3,
+      "faux positifs (avec montant)": 0,
+      "collecteurs retrouvés": 3
+    },
+    {
+      "seuil expéditeurs": 15,
+      "signalés": 3,
+      "faux positifs": 0,
+      "signalés (avec montant moyen <= 200)": 3,
+      "faux positifs (avec montant)": 0,
+      "collecteurs retrouvés": 3
+    }
+  ],
+  "sensibilite_appareils": [
+    {
+      "seuil comptes par appareil": 2,
+      "signalés": 2,
+      "faux positifs": 0
+    },
+    {
+      "seuil comptes par appareil": 3,
+      "signalés": 2,
+      "faux positifs": 0
+    },
+    {
+      "seuil comptes par appareil": 5,
+      "signalés": 2,
+      "faux positifs": 0
+    },
+    {
+      "seuil comptes par appareil": 10,
+      "signalés": 2,
+      "faux positifs": 0
+    }
+  ],
+  "seuils": {
+    "comptes_par_appareil": 3,
+    "expediteurs": 10,
+    "montant_moyen_mad": 200.0,
+    "tours_cycle": 1,
+    "comptes_par_composante": 3
+  },
+  "motifs": {
+    "paires_appareil_partage": 256,
+    "appareils_partages": 2,
+    "cycles": 3,
+    "chaines_compte_compte_commercant": 11175
+  },
+  "cas_suspects": {
+    "appareils_partages": [
+      {
+        "device_id": "D-098547",
+        "nb_comptes": 17,
+        "scenario_injecte": true
+      },
+      {
+        "device_id": "D-5d1096",
+        "nb_comptes": 16,
+        "scenario_injecte": true
+      }
+    ],
+    "transferts_circulaires": [
+      {
+        "compte_a": "W-10385",
+        "compte_b": "W-14911",
+        "compte_c": "W-14015",
+        "nb_tours": 30,
+        "nb_virements": 96,
+        "montant_total_mad": 387202.57,
+        "scenario_injecte": true
+      },
+      {
+        "compte_a": "W-10046",
+        "compte_b": "W-12964",
+        "compte_c": "W-10815",
+        "nb_tours": 23,
+        "nb_virements": 72,
+        "montant_total_mad": 314168.47,
+        "scenario_injecte": true
+      },
+      {
+        "compte_a": "W-12477",
+        "compte_b": "W-14615",
+        "compte_c": "W-13949",
+        "nb_tours": 17,
+        "nb_virements": 52,
+        "montant_total_mad": 186347.73,
+        "scenario_injecte": true
+      }
+    ],
+    "comptes_collecteurs": [
+      {
+        "id": "W-12306",
+        "nb_expediteurs": 71,
+        "nb_virements_recus": 104,
+        "montant_recu_mad": 14528.91,
+        "montant_moyen_mad": 139.7,
+        "scenario_injecte": true
+      },
+      {
+        "id": "W-11265",
+        "nb_expediteurs": 62,
+        "nb_virements_recus": 95,
+        "montant_recu_mad": 11340.35,
+        "montant_moyen_mad": 119.37,
+        "scenario_injecte": true
+      },
+      {
+        "id": "W-10275",
+        "nb_expediteurs": 57,
+        "nb_virements_recus": 89,
+        "montant_recu_mad": 7586.08,
+        "montant_moyen_mad": 85.24,
+        "scenario_injecte": true
+      }
+    ],
+    "composantes_comptes_appareils": [
+      {
+        "component": 375,
+        "nb_comptes": 17,
+        "nb_appareils": 19,
+        "scenario_injecte": true
+      },
+      {
+        "component": 103,
+        "nb_comptes": 16,
+        "nb_appareils": 15,
+        "scenario_injecte": true
+      }
+    ]
+  },
+  "repartition_expediteurs": {
+    "1": 1837,
+    "2": 896,
+    "3": 258,
+    "4": 67,
+    "5": 14,
+    "6": 1,
+    "57": 1,
+    "62": 1,
+    "71": 1
+  },
+  "repartition_composantes_comptes_appareils": {
+    "1": 4929,
+    "16": 1,
+    "17": 1
+  }
+}

@@ -64,11 +64,12 @@ phases = {m.split(" ")[1]: (m.strip(), morceaux[i + 1]) for i, m in enumerate(mo
           if m.startswith("PHASE ")}
 
 
-def extrait(phase: str, micro_batches: int = 3) -> None:
+def extrait(phase: str, micro_batches: int = 3, premier: int = 0) -> None:
+    """Affiche `micro_batches` micro-batches consécutifs d'une phase, à partir du numéro `premier`."""
     titre, corps = phases[phase]
-    lots = re.split(r"(?=-{20,}\nBatch: \d+\n-{20,})", corps)
+    lots = re.split(r"(?m)^(?=-{20,}\nBatch: \d+\n)", corps)       # lots[0] : ce qui précède le premier micro-batch
     print(titre)
-    print("".join(lots[:micro_batches + 1]).rstrip())
+    print("".join(lots[1 + premier:1 + premier + micro_batches]).rstrip())
 
 
 print(morceaux[1].strip(), "\n")
@@ -86,18 +87,27 @@ extrait("B")
 # à chaque micro-batch et les compteurs ne font que croître.
 
 # %%
-extrait("C", micro_batches=4)
+# Phase C du dernier lancement, autour du premier micro-batch où des lignes sont ignorées
+rejets = [int(m.group(1)) for m in re.finditer(r"\[progression\] batch (\d+) .*hors watermark (\d+)", phases["C"][1])
+          if int(m.group(2)) > 0]
+extrait("C", micro_batches=4, premier=max(rejets[0] - 2, 0) if rejets else 0)
 
 # %% [markdown]
 # **Mode `update`** avec watermark : seules les fenêtres modifiées par le micro-batch sont émises.
 # Les lignes `[progression]` viennent de `query.lastProgress` : on y lit le watermark, soit le
 # plus grand `event_time` déjà vu moins 10 minutes. Il vaut 1970 au premier micro-batch (rien n'a
-# encore été vu) puis avance avec le flux.
+# encore été vu) puis avance avec le flux. L'extrait est pris au moment où le watermark dépasse la
+# fin d'une fenêtre : avant, cette fenêtre est encore mise à jour par les retardataires ; après,
+# son état est libéré (« fenêtres en mémoire » diminue) et ses retardataires sont ignorés.
 
 # %%
-nb_batches = {p: len(re.findall(r"\nBatch: \d+\n", c)) for p, (_, c) in phases.items()}
+nb_batches = {}
+for i, m in enumerate(morceaux[:-1]):
+    if m.startswith("PHASE "):
+        lettre = m.split(" ")[1]
+        nb_batches[lettre] = nb_batches.get(lettre, 0) + len(re.findall(r"\nBatch: \d+\n", morceaux[i + 1]))
 bilan["micro_batches_console"] = nb_batches
-print("Micro-batches affichés par phase :", nb_batches)
+print("Micro-batches affichés par phase, tous lancements confondus :", nb_batches)
 
 # %% [markdown]
 # ## 3. Couche Bronze : le flux brut en JSON
@@ -109,11 +119,14 @@ print("Micro-batches affichés par phase :", nb_batches)
 Code(inspect.getsource(commun.demarrer_bronze), language="python")
 
 # %%
-bronze = spark.read.json(BRONZE_RAW, schema="kafka_key STRING, value STRING, topic STRING, `partition` INT, "
-                                           "`offset` BIGINT, kafka_timestamp TIMESTAMP, ingest_date DATE").cache()
+lecture_bronze = spark.read.json(BRONZE_RAW, schema="kafka_key STRING, value STRING, topic STRING, `partition` INT, "
+                                                   "`offset` BIGINT, kafka_timestamp TIMESTAMP, ingest_date DATE")
+# Nombre de fichiers : à demander avant la mise en cache (une fois le plan en cache, Spark ne
+# remonte plus aux fichiers et input_file_name() renvoie une chaîne vide).
+n_fichiers = len(lecture_bronze.inputFiles())
+bronze = lecture_bronze.cache()
 sc.setJobGroup("p4-bronze", "P4 Lecture de la couche Bronze")
 n_bronze = bronze.count()
-n_fichiers = bronze.select(F.input_file_name()).distinct().count()
 decodes = bronze.withColumn("tx", F.from_json("value", SCHEMA_TX))
 n_illisibles = decodes.filter(F.col("tx.tx_id").isNull()).count()
 print(f"Bronze : {n_bronze} messages dans {n_fichiers} fichiers JSON | messages non décodables : {n_illisibles}")
@@ -141,9 +154,11 @@ bilan["bronze"] = {"messages": n_bronze, "fichiers": n_fichiers, "non_decodables
 
 # %%
 journal = [json.loads(l) for l in (RESULTATS / "partie4_progress.jsonl").read_text(encoding="utf-8").splitlines() if l]
-# Les deux derniers lancements de la phase C : le premier loin de toute fermeture de fenêtre, le
-# second à cheval sur la fermeture d'une fenêtre de 10 minutes.
-lancements = [l for l in journal if l.get("evenement") == "demarrage" and l.get("name") == "p4_console_watermark"][-2:]
+# Les deux derniers lancements de la phase C. Dans le premier, aucune ligne n'est ignorée : tous
+# les retardataires tombent dans une fenêtre encore ouverte. Le second est à cheval sur la
+# fermeture d'une fenêtre de 10 minutes bien remplie : ses retardataires sont ignorés.
+avec_donnees = {l["runId"] for l in journal if l.get("name") == "p4_console_watermark" and l.get("numInputRows", 0) > 0}
+lancements = [l for l in journal if l.get("evenement") == "demarrage" and l.get("runId") in avec_donnees][-2:]
 lots, watermarks = [], {}
 for numero, lancement in enumerate(lancements, start=1):
     for l in journal:
