@@ -540,34 +540,51 @@ def texte_comptes(comptes, limite=4):
 
 aretes_tr = aretes_pd[aretes_pd.relationship == "TRANSFERS_TO"]
 aretes_app = aretes_pd[aretes_pd.relationship == "USES_DEVICE"]
+type_de = dict(zip(sommets_pd.id, sommets_pd.type))
+
+
+def liens_de(aretes):
+    """Arêtes du sous-graphe d'un cas : le tableau de bord les redessine telles quelles."""
+    return [(r.src, r.dst, r.relationship, int(r.nb_transactions),
+             0.0 if pd.isna(r.montant_total_mad) else float(round(r.montant_total_mad, 2)),
+             type_de.get(r.src, "wallet"), type_de.get(r.dst, "wallet")) for r in aretes.itertuples()]
+
+
 cas = []
 for r in suspects_appareils.itertuples():
     liens = aretes_app[aretes_app.dst == r.device_id]
     cas.append(("appareil_partage", r.device_id, "device", "nb_comptes", float(r.nb_comptes),
-                float(SEUIL_COMPTES_PAR_APPAREIL), list(r.comptes), int(liens.nb_transactions.sum()),
-                float(round(liens.montant_total_mad.sum(), 2)),
+                float(SEUIL_COMPTES_PAR_APPAREIL), list(r.comptes), liens_de(liens),
+                int(liens.nb_transactions.sum()), float(round(liens.montant_total_mad.sum(), 2)),
                 f"Appareil utilisé par {r.nb_comptes} comptes distincts ({texte_comptes(r.comptes)})",
                 bool(r.scenario_injecte)))
 for r in suspects_cycles.itertuples():
+    tour = [(r.compte_a, r.compte_b), (r.compte_b, r.compte_c), (r.compte_c, r.compte_a)]
+    liens = aretes_tr[[(s, d) in tour for s, d in zip(aretes_tr.src, aretes_tr.dst)]]
     cas.append(("transfert_circulaire", f"{r.compte_a}>{r.compte_b}>{r.compte_c}", "cycle", "nb_tours",
-                float(r.nb_tours), float(SEUIL_TOURS_CYCLE), [r.compte_a, r.compte_b, r.compte_c],
+                float(r.nb_tours), float(SEUIL_TOURS_CYCLE), [r.compte_a, r.compte_b, r.compte_c], liens_de(liens),
                 int(r.nb_virements), float(r.montant_total_mad),
                 f"Cycle {r.compte_a} -> {r.compte_b} -> {r.compte_c} -> {r.compte_a} parcouru {r.nb_tours} fois",
                 bool(r.scenario_injecte)))
 for r in suspects_collecteurs.itertuples():
-    expediteurs = sorted(aretes_tr[aretes_tr.dst == r.id].src)
+    entrants = aretes_tr[aretes_tr.dst == r.id]
+    sortants = aretes_pd[(aretes_pd.src == r.id) & (aretes_pd.relationship.isin(["PAYS", "TRANSFERS_TO"]))]
     cas.append(("compte_collecteur", r.id, "wallet", "nb_expediteurs", float(r.nb_expediteurs),
-                float(SEUIL_EXPEDITEURS), expediteurs, int(r.nb_virements_recus), float(r.montant_recu_mad),
+                float(SEUIL_EXPEDITEURS), sorted(entrants.src), liens_de(entrants) + liens_de(sortants),
+                int(r.nb_virements_recus), float(r.montant_recu_mad),
                 f"{r.nb_virements_recus} virements reçus de {r.nb_expediteurs} expéditeurs distincts, "
                 f"{r.montant_moyen_mad:.0f} MAD en moyenne", bool(r.scenario_injecte)))
 for r in suspects_composantes.itertuples():
+    liens = aretes_app[aretes_app.src.isin(list(r.comptes))]
     cas.append(("composante_comptes_appareils", str(r.component), "component", "nb_comptes", float(r.nb_comptes),
-                float(SEUIL_COMPTES_PAR_COMPOSANTE), list(r.comptes), None, None,
+                float(SEUIL_COMPTES_PAR_COMPOSANTE), list(r.comptes), liens_de(liens), None, None,
                 f"{r.nb_comptes} comptes reliés par {r.nb_appareils} appareils", bool(r.scenario_injecte)))
 
 schema_cas = ("anomaly_type STRING, entity_id STRING, entity_type STRING, indicateur STRING, valeur DOUBLE, "
-              "seuil DOUBLE, comptes ARRAY<STRING>, nb_transactions BIGINT, montant_total_mad DOUBLE, "
-              "justification STRING, scenario_injecte BOOLEAN")
+              "seuil DOUBLE, comptes ARRAY<STRING>, "
+              "liens ARRAY<STRUCT<src: STRING, dst: STRING, relation: STRING, nb_transactions: BIGINT, "
+              "montant_total_mad: DOUBLE, src_type: STRING, dst_type: STRING>>, "
+              "nb_transactions BIGINT, montant_total_mad DOUBLE, justification STRING, scenario_injecte BOOLEAN")
 anomalies = spark.createDataFrame(cas, schema_cas).withColumn("detecte_le", F.current_timestamp())
 sc.setJobGroup("p6-export-gold", "P6 Export Gold : graph_analysis par type d'anomalie")
 anomalies.coalesce(1).write.mode("overwrite").partitionBy("anomaly_type").parquet(GOLD_GRAPHES)
@@ -592,7 +609,6 @@ from matplotlib.lines import Line2D
 COULEURS = {"wallet": "#257de0", "device": "#f47230", "merchant": "#00b894"}
 LIBELLES = {"wallet": "compte", "device": "appareil", "merchant": "commerçant"}
 ENCRE, ENCRE_2, CRITIQUE = "#191919", "#666666", "#dc3c3d"
-type_de = dict(zip(sommets_pd.id, sommets_pd.type))
 
 
 def dessiner(ax, aretes, positions, suspects, titre, sous_titre, etiquettes=None, grands=()):

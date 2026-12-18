@@ -46,8 +46,8 @@ EOF
   debut=$(date +%s)
 
   etape "3. Contrôle à l'arrêt : checkpoints, Bronze, Silver, Gold"
-  docker compose exec -T jupyter spark-submit streaming/controle_reprise.py --etiquette avant_arret 2>/dev/null \
-    | sed -n '/^--- Bilan/,$p'
+  docker compose exec -T jupyter spark-submit streaming/controle_reprise.py --etiquette avant_arret \
+    2>results/streaming/controle_stderr.log | sed -n '/^--- Bilan/,$p'
 
   reste=$(( PAUSE - ($(date +%s) - debut) ))
   [ "$reste" -gt 0 ] && sleep "$reste"

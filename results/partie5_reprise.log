@@ -1,0 +1,55 @@
+
+===== [11:12:56 UTC] 1. Pipeline en marche : offsets de fin du topic et consumer group de supervision =====
+transactions:0:11732
+transactions:1:11070
+transactions:2:11870
+Consumer group 'sahlpay-silver_transactions_clean' has no active members.
+GROUP                             TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-silver_transactions_clean transactions    1          10932           11087           155             -               -               -
+sahlpay-silver_transactions_clean transactions    2          11664           11887           223             -               -               -
+sahlpay-silver_transactions_clean transactions    0          11528           11751           223             -               -               -
+===== [11:13:01 UTC] 2. Arrêt du pipeline (docker compose stop pipeline) — le générateur continue de publier =====
+ Container sahlpay-pipeline Stopped 
+
+===== [11:13:05 UTC] 3. Contrôle à l'arrêt : checkpoints, Bronze, Silver, Gold =====
+--- Bilan « avant_arret » (2026-12-18T11:13:13Z) ---
+Kafka             : 35 204 messages publiés, offsets de fin {0: 11897, 1: 11252, 2: 12055}
+Checkpoint bronze_transactions_raw   : batch 56 validé, offsets {0: 11747, 1: 11077, 2: 11877}
+Checkpoint silver_transactions_clean : batch 40 validé, offsets {0: 11528, 1: 10932, 2: 11664} | batch planifié non validé : il sera rejoué
+Checkpoint gold_kpi_city_10min       : batch 38 validé, offsets {0: 11528, 1: 10932, 2: 11664} | batch planifié non validé : il sera rejoué
+Checkpoint gold_reject_rate_sliding  : batch 38 validé, offsets {0: 11528, 1: 10932, 2: 11664} | batch planifié non validé : il sera rejoué
+Checkpoint gold_device_sessions      : batch 20 validé, offsets {0: 11310, 1: 10733, 2: 11446} | batch planifié non validé : il sera rejoué
+Bronze            : 34 701 lignes, 34 701 (partition, offset) distincts, offsets de fin {0: 11747, 1: 11077, 2: 11877} (alignés sur offsets_valides du checkpoint) -> sans perte ni doublon : True
+Silver            : 33 231 lignes, 33 231 (tx_id, status) distincts -> sans doublon : True
+                    34 124 messages lus = 33 478 événements distincts + 646 doublons ou invalides écartés ; 247 absents de Silver (arrivés hors watermark)
+Gold KPI 10 min   : 40 lignes, 40 (ville, fenêtre) distinctes, version Delta 39
+Bilan complet : /opt/workspace/results/streaming/controle_avant_arret.json (107.5 s)
+
+===== [11:15:05 UTC] 4. Après 120 s d'arrêt : le topic a avancé, le retard (LAG) s'est creusé =====
+transactions:0:12574
+transactions:1:11948
+transactions:2:12754
+Consumer group 'sahlpay-silver_transactions_clean' has no active members.
+GROUP                             TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-silver_transactions_clean transactions    1          10932           11961           1029            -               -               -
+sahlpay-silver_transactions_clean transactions    2          11664           12771           1107            -               -               -
+sahlpay-silver_transactions_clean transactions    0          11528           12588           1060            -               -               -
+===== [11:15:09 UTC] 5. Redémarrage du pipeline (docker compose start pipeline) =====
+ Container sahlpay-pipeline Started 
+
+===== [11:17:40 UTC] 6. Premier micro-batch de chaque requête après la reprise (journal de progression) =====
+bronze_transactions_raw      batch   57 |   2983 lignes lues | de {"0": 11747, "1": 11077, "2": 11877} à {"0": 12704, "1": 12089, "2": 12891}
+silver_transactions_clean    batch   41 |    577 lignes lues | de {"0": 11528, "1": 10932, "2": 11664} à {"0": 11747, "1": 11077, "2": 11877}
+gold_device_sessions         batch   21 |   1212 lignes lues | de {"0": 11310, "1": 10733, "2": 11446} à {"0": 11747, "1": 11077, "2": 11877}
+gold_reject_rate_sliding     batch   39 |    577 lignes lues | de {"0": 11528, "1": 10932, "2": 11664} à {"0": 11747, "1": 11077, "2": 11877}
+gold_kpi_city_10min          batch   39 |    577 lignes lues | de {"0": 11528, "1": 10932, "2": 11664} à {"0": 11747, "1": 11077, "2": 11877}
+
+===== [11:17:41 UTC] 7. Retard résorbé : le consumer group a rejoint la fin du topic =====
+transactions:0:13584
+transactions:1:13105
+transactions:2:13869
+Consumer group 'sahlpay-silver_transactions_clean' has no active members.
+GROUP                             TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID     HOST            CLIENT-ID
+sahlpay-silver_transactions_clean transactions    1          12974           13126           152             -               -               -
+sahlpay-silver_transactions_clean transactions    2          13743           13892           149             -               -               -
+sahlpay-silver_transactions_clean transactions    0          13487           13606           119             -               -               -

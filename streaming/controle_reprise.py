@@ -99,9 +99,18 @@ def main() -> None:
                         .orderBy("partition").collect()},
         "messages_valides_par_le_checkpoint": cp_bronze.get("messages_valides"),
     }
-    bilan["bronze"]["sans_perte_ni_doublon"] = (
+    # Sans doublon : (partition, offset) unique. Sans perte : offsets contigus depuis 0 dans chaque
+    # partition, jusqu'à la position enregistrée par le checkpoint. Si l'arrêt a interrompu un batch
+    # entre l'écriture des fichiers et celle de commits/, Bronze est aligné sur les offsets planifiés :
+    # au redémarrage le batch est rejoué et le sink fichier l'ignore (même batchId dans _spark_metadata).
+    fin_bronze = {int(p): int(o) for p, o in bilan["bronze"]["offsets_fin"].items()}
+    bilan["bronze"]["offsets_contigus"] = n_bronze == sum(fin_bronze.values())
+    bilan["bronze"]["aligne_sur"] = ("offsets_valides" if fin_bronze == cp_bronze.get("offsets_valides")
+                                     else "offsets_planifies" if fin_bronze == cp_bronze.get("offsets_planifies")
+                                     else None)
+    bilan["bronze"]["sans_perte_ni_doublon"] = bool(
         n_bronze == bilan["bronze"]["couples_partition_offset_distincts"]
-        == cp_bronze.get("messages_valides"))
+        and bilan["bronze"]["offsets_contigus"] and bilan["bronze"]["aligne_sur"])
 
     silver = spark.read.parquet(SILVER_CLEAN)
     n_silver = silver.count()
@@ -166,8 +175,8 @@ def main() -> None:
             print(f"Checkpoint {requete:<26}: batch {e['dernier_batch_valide']} validé, "
                   f"offsets {e.get('offsets_valides')}{rejouer}")
     print(f"Bronze            : {n(b['lignes'])} lignes, {n(b['couples_partition_offset_distincts'])} "
-          f"(partition, offset) distincts, {n(b['messages_valides_par_le_checkpoint'])} messages validés "
-          f"par le checkpoint -> sans perte ni doublon : {b['sans_perte_ni_doublon']}")
+          f"(partition, offset) distincts, offsets de fin {b['offsets_fin']} (alignés sur {b['aligne_sur']} "
+          f"du checkpoint) -> sans perte ni doublon : {b['sans_perte_ni_doublon']}")
     print(f"Silver            : {n(s['lignes'])} lignes, {n(s['couples_tx_id_status_distincts'])} "
           f"(tx_id, status) distincts -> sans doublon : {s['sans_doublon']}")
     print(f"                    {n(s['messages_kafka_lus_par_silver'])} messages lus = "

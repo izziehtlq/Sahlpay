@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SahlPay — Tableau de bord conformité</title>
+<style>
+/* Jetons de couleur : une seule définition par rôle, déclinée en clair et en sombre. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --encre: #191919; --encre-2: #666666;
+  --grille: #e7e7e7; --axe: #c2c2c2; --bord: rgba(11,11,11,0.10); --survol: rgba(11,11,11,0.04);
+  --serie-1: #257de0; --serie-2: #f47230; --serie-3: #00b894; --contexte: #a8a8a8;
+  --lavis: rgba(37,125,224,0.10); --piste: #e3eefb;
+  --bon: #0aac23; --attention: #fbb315; --serieux: #f18a59; --critique: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --encre: #efefef; --encre-2: #9c9c9c;
+    --grille: #303030; --axe: #474747; --bord: rgba(255,255,255,0.10); --survol: rgba(255,255,255,0.06);
+    --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --contexte: #6b6b6b;
+    --lavis: rgba(51,140,237,0.14); --piste: #1c2f47;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --encre: #efefef; --encre-2: #9c9c9c;
+  --grille: #303030; --axe: #474747; --bord: rgba(255,255,255,0.10); --survol: rgba(255,255,255,0.06);
+  --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --contexte: #6b6b6b;
+  --lavis: rgba(51,140,237,0.14); --piste: #1c2f47;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--page); color: var(--encre);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.page { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+h1, h2, h3, p { margin: 0; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--serie-1); outline-offset: 2px; }
+
+/* En-tête */
+.entete { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; }
+.marque { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.marque b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+.marque span { color: var(--encre-2); }
+.maj { color: var(--encre-2); font-size: 13px; }
+.pastille {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--bord); background: var(--surface); font-size: 13px; white-space: nowrap;
+}
+.pastille svg { flex: none; }
+.bouton {
+  border: 1px solid var(--bord); background: var(--surface); border-radius: 8px; padding: 5px 11px;
+  cursor: pointer; font-size: 13px;
+}
+.bouton:hover { background: var(--survol); }
+
+/* Sections */
+.section { margin-top: 30px; }
+.section > header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.section h2 { font-size: 16px; font-weight: 650; }
+.section > header p { color: var(--encre-2); font-size: 13px; }
+
+/* Filtres : une seule rangée, au-dessus de tout ce qu'ils filtrent */
+.filtres { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 14px; }
+.filtres label, .filtres .libelle { color: var(--encre-2); font-size: 13px; margin-right: 8px; }
+.segments { display: inline-flex; border: 1px solid var(--bord); border-radius: 8px; background: var(--surface); padding: 2px; }
+.segments button { border: 0; background: none; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.segments button:hover { background: var(--survol); }
+.segments button[aria-pressed="true"] { background: var(--encre); color: var(--surface); }
+select { border: 1px solid var(--bord); background: var(--surface); border-radius: 8px; padding: 5px 10px; font-size: 13px; }
+
+/* Cartes et grilles */
+.grille { display: grid; gap: 14px; }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g-graphes { grid-template-columns: minmax(0, 250px) minmax(0, 1.25fr) minmax(0, 1fr); }
+@media (max-width: 1080px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3, .g-graphes { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .g2, .g4 { grid-template-columns: 1fr; } }
+.carte { background: var(--surface); border: 1px solid var(--bord); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.carte > header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.carte > header > div { margin-right: auto; min-width: 0; }
+.carte h3 { font-size: 14px; font-weight: 600; }
+.carte .sous-titre { color: var(--encre-2); font-size: 12.5px; margin-top: 2px; }
+.lien { border: 0; background: none; color: var(--encre-2); font-size: 12.5px; cursor: pointer; padding: 2px 4px; border-radius: 4px; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+.lien:hover { color: var(--encre); }
+.vide { color: var(--encre-2); font-size: 13px; padding: 28px 8px; text-align: center; }
+
+/* Tuiles de chiffres */
+.tuile { display: flex; flex-direction: column; gap: 4px; }
+.tuile .nom { color: var(--encre-2); font-size: 13px; }
+.tuile .ligne { display: flex; align-items: flex-end; gap: 12px; }
+.tuile .valeur { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; margin-right: auto; white-space: nowrap; }
+.tuile .valeur small { font-size: 14px; font-weight: 500; color: var(--encre-2); margin-left: 5px; letter-spacing: 0; }
+.tuile .note { color: var(--encre-2); font-size: 12.5px; }
+.heros .valeur { font-size: 56px; line-height: 1; }
+
+/* Graphiques */
+.trace { position: relative; }
+.trace svg { display: block; width: 100%; overflow: visible; }
+.trace svg text { font: 11.5px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--encre-2); font-variant-numeric: tabular-nums; }
+.trace svg text.etiquette { fill: var(--encre); font-weight: 600; font-size: 12px; }
+.legende { display: flex; gap: 16px; flex-wrap: wrap; color: var(--encre-2); font-size: 12.5px; margin-top: 8px; }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.cle-ligne { width: 16px; height: 0; border-top: 2px solid; border-radius: 2px; }
+.cle-tirets { width: 18px; height: 0; border-top: 1.5px dashed var(--encre-2); }
+.cle-point { width: 10px; height: 10px; border-radius: 50%; }
+.cle-anneau { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--critique); }
+
+/* Barres horizontales classées */
+.barres { position: relative; --col: 104px; }
+.barres .rang {
+  display: grid; grid-template-columns: var(--col) minmax(0, 1fr); align-items: center; width: 100%;
+  border: 0; background: none; padding: 0; height: 27px; cursor: pointer; text-align: left; border-radius: 4px;
+}
+.barres .rang:hover, .barres .rang:focus-visible { background: var(--survol); }
+.barres .rang .nom { font-size: 12.5px; color: var(--encre); padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barres .piste-b { position: relative; height: 14px; }
+.barres .barre { position: absolute; left: 0; top: 0; height: 14px; min-width: 2px; background: var(--serie-1); border-radius: 0 4px 4px 0; }
+.barres .rang.contexte .barre { background: var(--contexte); }
+.barres .rang:hover .barre { filter: brightness(1.12); }
+.barres .val { position: absolute; top: -2px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; padding-left: 8px; white-space: nowrap; z-index: 1;
+  text-shadow: -3px 0 var(--surface), 3px 0 var(--surface), 0 0 4px var(--surface); }
+.barres .axe-b { position: absolute; top: 0; bottom: 0; left: var(--col); border-left: 1px solid var(--axe); pointer-events: none; }
+.barres .repere { position: absolute; top: -2px; bottom: -2px; border-left: 1.5px dashed var(--encre-2); pointer-events: none; }
+
+/* Tableaux */
+.defile { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grille); vertical-align: top; }
+th { color: var(--encre-2); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.cliquable { cursor: pointer; }
+tr.cliquable:hover td { background: var(--survol); }
+tr[aria-selected="true"] td { background: var(--survol); }
+tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--encre); }
+td:first-child, th:first-child { padding-left: 8px; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+.etat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.type { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.type svg { color: var(--encre-2); flex: none; }
+.repartition { list-style: none; margin: 14px 0 0; padding: 0; }
+.repartition li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--grille); font-size: 13px; }
+.repartition li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.justification { font-size: 13px; margin-top: 10px; }
+.justification span { color: var(--encre-2); }
+
+/* Bulle d'information */
+#bulle {
+  position: fixed; z-index: 10; pointer-events: none; display: none; max-width: 300px;
+  background: var(--surface); color: var(--encre); border: 1px solid var(--bord); border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.14); padding: 8px 11px; font-size: 12.5px;
+}
+#bulle .titre { color: var(--encre-2); margin-bottom: 4px; }
+#bulle .rangee { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#bulle .rangee b { font-variant-numeric: tabular-nums; }
+#bulle .rangee span:last-child { color: var(--encre-2); }
+
+body.recharge .section { opacity: 0.6; transition: opacity 0.2s; }
+footer { margin-top: 34px; color: var(--encre-2); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="entete">
+    <div class="marque"><b>SahlPay</b><span>Tableau de bord conformité</span></div>
+    <span class="pastille" id="etat-pipeline" role="status">Chargement…</span>
+    <span class="maj" id="maj"></span>
+    <button class="bouton" id="theme" type="button" aria-label="Changer de thème">Thème sombre</button>
+  </div>
+
+  <section class="section" aria-labelledby="t-activite">
+    <header><h2 id="t-activite">Activité des paiements</h2>
+      <p>Couche Gold alimentée en continu par Spark Structured Streaming — fenêtres de 10 minutes sur l'heure de l'événement.</p></header>
+    <div class="filtres">
+      <div><span class="libelle" id="l-periode">Période</span>
+        <span class="segments" role="group" aria-labelledby="l-periode" id="periodes"></span></div>
+      <div><label for="ville">Ville</label><select id="ville"></select></div>
+    </div>
+    <div class="grille g4" id="tuiles"></div>
+    <div class="grille g2" style="margin-top:14px">
+      <article class="carte" id="c-volume"></article>
+      <article class="carte" id="c-rejet"></article>
+      <article class="carte" id="c-villes"></article>
+      <article class="carte" id="c-rejet-villes"></article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-graphes">
+    <header><h2 id="t-graphes">Cas inhabituels — analyse de graphes</h2>
+      <p>GraphFrames et GraphX sur le graphe comptes – appareils – bénéficiaires (toute la couche Silver, hors filtres ci-dessus).</p></header>
+    <div class="grille g-graphes">
+      <article class="carte" id="c-heros"></article>
+      <article class="carte" id="c-cas"></article>
+      <article class="carte" id="c-sous-graphe"></article>
+    </div>
+    <div class="grille g2" style="margin-top:14px">
+      <article class="carte" id="c-centraux"></article>
+      <article class="carte" id="c-sessions"></article>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="t-pipeline">
+    <header><h2 id="t-pipeline">Pipeline de streaming</h2>
+      <p>Kafka → Bronze → Silver → Gold : dernier micro-batch de chaque requête et retard sur le topic.</p></header>
+    <div class="grille g3" id="tuiles-pipeline"></div>
+    <article class="carte" style="margin-top:14px" id="c-requetes"></article>
+  </section>
+
+  <footer id="pied"></footer>
+</div>
+<div id="bulle" role="tooltip"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ utilitaires DOM
+   Toutes les valeurs issues des données passent par textContent (jamais innerHTML). */
+const SVG = "http://www.w3.org/2000/svg";
+function creer(espace, balise, attributs, enfants) {
+  const el = espace ? document.createElementNS(espace, balise) : document.createElement(balise);
+  for (const [cle, valeur] of Object.entries(attributs || {})) {
+    if (valeur == null || valeur === false) continue;
+    if (cle === "text") el.textContent = valeur;
+    else if (cle.startsWith("on")) el.addEventListener(cle.slice(2), valeur);
+    else el.setAttribute(cle, valeur === true ? "" : valeur);
+  }
+  for (const enfant of enfants.flat(3)) {
+    if (enfant != null && enfant !== false) el.append(enfant.nodeType ? enfant : document.createTextNode(String(enfant)));
+  }
+  return el;
+}
+const h = (balise, attributs, ...enfants) => creer(null, balise, attributs, enfants);
+const s = (balise, attributs, ...enfants) => creer(SVG, balise, attributs, enfants);
+const $ = (id) => document.getElementById(id);
+/* replaceChildren écrirait « null » et ne déplie pas les tableaux : on filtre et on aplatit. */
+function remplacer(el, ...enfants) { el.replaceChildren(...enfants.flat(3).filter((e) => e != null && e !== false)); }
+
+/* ------------------------------------------------------------------ formats */
+const fEntier = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const fCompact = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 });
+const fDecimal = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const entier = (v) => v == null ? "—" : fEntier.format(v);
+const compact = (v) => v == null ? "—" : (Math.abs(v) < 10000 ? fEntier.format(v) : fCompact.format(v));
+const pct = (v) => v == null || !isFinite(v) ? "—" : fDecimal.format(v * 100) + " %";
+const mad = (v) => v == null ? "—" : fEntier.format(v) + " MAD";
+const heure = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const heureS = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const duree = (sec) => sec == null ? "—" : sec < 90 ? `${Math.round(sec)} s` : sec < 5400 ? `${Math.round(sec / 60)} min` : `${fDecimal.format(sec / 3600)} h`;
+const somme = (liste, f) => liste.reduce((total, x) => total + (f(x) || 0), 0);
+
+/* ------------------------------------------------------------------ bulle d'information */
+const bulle = $("bulle");
+function montrerBulle(x, y, titre, rangees) {
+  remplacer(bulle, 
+    titre ? h("div", { class: "titre", text: titre }) : null,
+    rangees.map((r) => h("div", { class: "rangee" },
+      r.couleur ? h("span", { class: "cle-ligne", style: `border-color:${r.couleur}` }) : null,
+      h("b", { text: r.valeur }), h("span", { text: r.nom }))));
+  bulle.style.display = "block";
+  const boite = bulle.getBoundingClientRect();
+  let gauche = x + 14, haut = y + 14;
+  if (gauche + boite.width > innerWidth - 8) gauche = x - boite.width - 14;
+  if (haut + boite.height > innerHeight - 8) haut = y - boite.height - 14;
+  bulle.style.left = Math.max(8, gauche) + "px";
+  bulle.style.top = Math.max(8, haut) + "px";
+}
+const cacherBulle = () => { bulle.style.display = "none"; };
+
+/* ------------------------------------------------------------------ icônes d'état (toujours avec un libellé) */
+function icone(etat) {
+  const couleur = { bon: "var(--bon)", attention: "var(--attention)", serieux: "var(--serieux)", critique: "var(--critique)" }[etat];
+  const svg = s("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" });
+  if (etat === "bon") svg.append(s("circle", { cx: 7, cy: 7, r: 6.5, fill: couleur }),
+    s("path", { d: "M4 7.2l2.1 2.1L10 5.2", fill: "none", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  else if (etat === "critique") svg.append(s("rect", { x: 0.5, y: 0.5, width: 13, height: 13, rx: 3, fill: couleur }),
+    s("path", { d: "M4.4 4.4l5.2 5.2M9.6 4.4l-5.2 5.2", stroke: "#fff", "stroke-width": 1.6, "stroke-linecap": "round" }));
+  else svg.append(s("path", { d: "M7 0.8l6.4 12H0.6z", fill: couleur }),
+    s("path", { d: "M7 5v3.6M7 10.6v0.2", stroke: "#0b0b0b", "stroke-width": 1.5, "stroke-linecap": "round" }));
+  return svg;
+}
+const etiquetteEtat = (etat, texte) => h("span", { class: "etat" }, icone(etat), texte);
+
+/* ------------------------------------------------------------------ échelle « ronde » */
+function graduations(max, voulues = 4) {
+  if (!(max > 0)) return { pas: 1, max: 1, liste: [0, 1] };
+  const brut = max / voulues, puissance = Math.pow(10, Math.floor(Math.log10(brut)));
+  const pas = [1, 2, 2.5, 5, 10].map((m) => m * puissance).find((p) => p >= brut);
+  const haut = Math.ceil(max / pas - 1e-9) * pas, liste = [];
+  for (let v = 0; v <= haut + pas / 2; v += pas) liste.push(Math.round(v * 1e6) / 1e6);
+  return { pas, max: haut, liste };
+}
+
+/* ------------------------------------------------------------------ courbe temporelle avec réticule
+   cfg = { series: [{ nom, couleur, points: [{ t, v, detail }] }], format, formatAxe, enCours, repere: { valeur, nom } } */
+function courbe(conteneur, cfg) {
+  const largeur = Math.max(320, conteneur.clientWidth || 560), hauteur = 250;
+  const m = { haut: 14, droite: 64, bas: 26, gauche: 46 };
+  const L = largeur - m.gauche - m.droite, H = hauteur - m.haut - m.bas;
+  const temps = [...new Set(cfg.series.flatMap((se) => se.points.map((p) => +p.t)))].sort((a, b) => a - b);
+  const valeurs = cfg.series.flatMap((se) => se.points.map((p) => p.v)).filter((v) => v != null && isFinite(v));
+  const ech = graduations(Math.max(...valeurs, cfg.repere ? cfg.repere.valeur : 0, 0) * 1.04);
+  const t0 = temps[0], t1 = temps[temps.length - 1];
+  const x = (t) => m.gauche + (t1 === t0 ? L / 2 : (t - t0) / (t1 - t0) * L);
+  const y = (v) => m.haut + H - v / ech.max * H;
+  const svg = s("svg", { viewBox: `0 0 ${largeur} ${hauteur}`, height: hauteur, tabindex: 0, role: "img", "aria-label": cfg.titre });
+
+  for (const g of ech.liste) {
+    svg.append(s("line", { x1: m.gauche, x2: m.gauche + L, y1: y(g), y2: y(g), stroke: g === 0 ? "var(--axe)" : "var(--grille)", "stroke-width": 1 }),
+      s("text", { x: m.gauche - 8, y: y(g) + 4, "text-anchor": "end", text: (cfg.formatAxe || cfg.format)(g) }));
+  }
+  const pasTemps = Math.max(1, Math.ceil(temps.length / Math.max(2, Math.floor(L / 74))));
+  temps.forEach((t, i) => {
+    if ((temps.length - 1 - i) % pasTemps === 0) svg.append(s("text", { x: x(t), y: hauteur - 6, "text-anchor": "middle", text: heure(t) }));
+  });
+  if (cfg.repere && cfg.repere.valeur != null) {
+    svg.append(s("line", { x1: m.gauche, x2: m.gauche + L, y1: y(cfg.repere.valeur), y2: y(cfg.repere.valeur),
+      stroke: "var(--encre-2)", "stroke-width": 1.5, "stroke-dasharray": "6 4" }));
+  }
+
+  const fins = [];
+  cfg.series.forEach((se, rang) => {
+    const pts = se.points.filter((p) => p.v != null && isFinite(p.v));
+    if (!pts.length) return;
+    const dernier = pts[pts.length - 1];
+    let fermes = cfg.enCours == null ? pts : pts.filter((p) => +p.t < cfg.enCours);
+    if (!fermes.length) fermes = pts;                      // tout est en cours : on trace en continu
+    const ouvert = fermes.length < pts.length;
+    const chemin = (liste) => liste.map((p, i) => `${i ? "L" : "M"}${x(+p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(" ");
+    if (cfg.lavis && cfg.series.length === 1 && fermes.length > 1) {
+      svg.append(s("path", { d: `${chemin(fermes)} L${x(+fermes[fermes.length - 1].t).toFixed(1)} ${y(0)} L${x(+fermes[0].t).toFixed(1)} ${y(0)} Z`, fill: "var(--lavis)" }));
+    }
+    svg.append(s("path", { d: chemin(fermes), fill: "none", stroke: se.couleur, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    if (ouvert) {
+      svg.append(s("path", { d: chemin(pts.slice(fermes.length - 1)), fill: "none", stroke: se.couleur, "stroke-width": 2, "stroke-dasharray": "2 5", "stroke-linecap": "round" }));
+    }
+    svg.append(s("circle", { cx: x(+dernier.t), cy: y(dernier.v), r: 5, fill: ouvert ? "var(--surface)" : se.couleur,
+      stroke: ouvert ? se.couleur : "var(--surface)", "stroke-width": 2 }));
+    fins.push({ y: y(dernier.v), texte: cfg.format(dernier.v), rang });
+  });
+  // Étiquettes de fin : une valeur par série, écartées si elles se chevauchent
+  fins.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < fins.length; i++) if (fins[i].y - fins[i - 1].y < 15) fins[i].y = fins[i - 1].y + 15;
+  for (const f of fins) svg.append(s("text", { class: "etiquette", x: m.gauche + L + 10, y: f.y + 4, text: f.texte }));
+
+  // Réticule : il se cale sur la fenêtre la plus proche et liste toutes les séries
+  const reticule = s("g", { style: "display:none" });
+  const trait = s("line", { y1: m.haut, y2: m.haut + H, stroke: "var(--axe)", "stroke-width": 1 });
+  reticule.append(trait);
+  const pastilles = cfg.series.map((se) => { const c = s("circle", { r: 5, fill: se.couleur, stroke: "var(--surface)", "stroke-width": 2 }); reticule.append(c); return c; });
+  svg.append(reticule);
+  let courant = -1;
+  function viser(i, clientX, clientY) {
+    courant = Math.max(0, Math.min(temps.length - 1, i));
+    const t = temps[courant];
+    trait.setAttribute("x1", x(t)); trait.setAttribute("x2", x(t));
+    const rangees = [];
+    cfg.series.forEach((se, k) => {
+      const p = se.points.find((q) => +q.t === t);
+      if (p && p.v != null && isFinite(p.v)) {
+        pastilles[k].setAttribute("cx", x(t)); pastilles[k].setAttribute("cy", y(p.v)); pastilles[k].style.display = "";
+        rangees.push({ couleur: se.couleur, valeur: cfg.format(p.v), nom: se.nom + (p.detail ? ` · ${p.detail}` : "") });
+      } else pastilles[k].style.display = "none";
+    });
+    reticule.style.display = "";
+    const boite = svg.getBoundingClientRect();
+    const ouvert = cfg.enCours != null && t >= cfg.enCours;
+    montrerBulle(clientX ?? boite.left + x(t) * boite.width / largeur, clientY ?? boite.top + m.haut + 20,
+      `${heure(t)} – ${heure(t + cfg.dureeFenetre)}${ouvert ? " (fenêtre en cours)" : ""}`, rangees);
+  }
+  const masquer = () => { reticule.style.display = "none"; cacherBulle(); };
+  svg.addEventListener("pointermove", (e) => {
+    const boite = svg.getBoundingClientRect(), px = (e.clientX - boite.left) * largeur / boite.width;
+    let proche = 0;
+    temps.forEach((t, i) => { if (Math.abs(x(t) - px) < Math.abs(x(temps[proche]) - px)) proche = i; });
+    viser(proche, e.clientX, e.clientY);
+  });
+  svg.addEventListener("pointerleave", masquer);
+  svg.addEventListener("focus", () => viser(temps.length - 1));
+  svg.addEventListener("blur", masquer);
+  svg.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { viser(courant - 1); e.preventDefault(); }
+    if (e.key === "ArrowRight") { viser(courant + 1); e.preventDefault(); }
+  });
+  remplacer(conteneur, svg);
+}
+
+/* ------------------------------------------------------------------ barres horizontales classées (une seule teinte)
+   cfg = { lignes: [{ nom, valeur, detail }], format, accent, repere: { valeur, nom }, surChoix } */
+function barres(conteneur, cfg) {
+  const max = Math.max(...cfg.lignes.map((l) => l.valeur || 0), cfg.repere ? cfg.repere.valeur || 0 : 0) || 1;
+  const part = (v) => (v || 0) / max * 80;
+  const bloc = h("div", { class: "barres" });
+  for (const l of cfg.lignes) {
+    const info = (e) => montrerBulle(e.clientX ?? e.target.getBoundingClientRect().right, e.clientY ?? e.target.getBoundingClientRect().top,
+      l.nom, [{ valeur: cfg.format(l.valeur), nom: l.detail || "" }]);
+    bloc.append(h("button", {
+      class: "rang" + (cfg.accent && cfg.accent !== l.nom ? " contexte" : ""), type: "button",
+      "aria-label": `${l.nom} : ${cfg.format(l.valeur)}${l.detail ? ", " + l.detail : ""}`,
+      "aria-pressed": cfg.accent === l.nom ? "true" : "false",
+      onpointermove: info, onpointerleave: cacherBulle, onfocus: info, onblur: cacherBulle,
+      onclick: () => cfg.surChoix && cfg.surChoix(l.nom),
+    }, h("span", { class: "nom", text: l.nom }),
+       h("span", { class: "piste-b" },
+         h("span", { class: "barre", style: `width:${part(l.valeur).toFixed(2)}%` }),
+         h("span", { class: "val", style: `left:${part(l.valeur).toFixed(2)}%`, text: cfg.format(l.valeur) }))));
+  }
+  bloc.append(h("span", { class: "axe-b" }));
+  if (cfg.repere && cfg.repere.valeur != null) {
+    bloc.append(h("span", { class: "repere", style: `left:calc(var(--col) + (100% - var(--col)) * ${(part(cfg.repere.valeur) / 100).toFixed(4)})` }));
+  }
+  remplacer(conteneur, bloc);
+}
+
+/* ------------------------------------------------------------------ mini-courbe de tendance */
+function tendance(valeurs, largeur = 92, hauteur = 30) {
+  const v = valeurs.filter((x) => x != null && isFinite(x));
+  const svg = s("svg", { width: largeur, height: hauteur, viewBox: `0 0 ${largeur} ${hauteur}`, "aria-hidden": "true" });
+  if (v.length < 2) return svg;
+  const min = Math.min(...v), max = Math.max(...v), plage = max - min || 1;
+  const px = (i) => 3 + i / (v.length - 1) * (largeur - 8), py = (x) => hauteur - 4 - (x - min) / plage * (hauteur - 8);
+  svg.append(s("path", { d: v.map((x, i) => `${i ? "L" : "M"}${px(i).toFixed(1)} ${py(x).toFixed(1)}`).join(" "),
+    fill: "none", stroke: "var(--contexte)", "stroke-width": 1.5, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+    s("circle", { cx: px(v.length - 1), cy: py(v[v.length - 1]), r: 3, fill: "var(--serie-1)", stroke: "var(--surface)", "stroke-width": 1.5 }));
+  return svg;
+}
+
+function tuile(nom, valeur, unite, note, serie, classe) {
+  return h("article", { class: "carte tuile" + (classe ? " " + classe : "") },
+    h("div", { class: "nom", text: nom }),
+    h("div", { class: "ligne" }, h("div", { class: "valeur" }, valeur, unite ? h("small", { text: unite }) : null), serie ? tendance(serie) : null),
+    h("div", { class: "note" }, note || ""));
+}
+
+/* Carte : en-tête (titre, sous-titre, bascule graphique / tableau) + corps + jumeau tabulaire */
+const vueTableau = {};
+function carte(id, titre, sousTitre, dessiner, tableau, legende) {
+  const el = $(id), corps = h("div", { class: "trace" });
+  const table = tableau ? h("div", { class: "defile" }, tableau()) : null;
+  const bascule = tableau ? h("button", { class: "lien", type: "button", text: vueTableau[id] ? "Voir le graphique" : "Voir le tableau",
+    onclick: () => { vueTableau[id] = !vueTableau[id]; rendre(); } }) : null;
+  remplacer(el, h("header", null, h("div", null, h("h3", { text: titre }), sousTitre ? h("p", { class: "sous-titre", text: sousTitre }) : null), bascule),
+    vueTableau[id] && table ? table : corps, !vueTableau[id] && legende ? legende : null);
+  if (!(vueTableau[id] && table)) dessiner(corps);
+}
+function tableSimple(entetes, lignes) {
+  return h("table", null,
+    h("thead", null, h("tr", null, entetes.map((e) => h("th", { class: e.n ? "n" : null, scope: "col", text: e.nom })))),
+    h("tbody", null, lignes.map((l) => h("tr", null, l.map((c, i) => h("td", { class: entetes[i].n ? "n" : (entetes[i].mono ? "mono" : null) }, c))))));
+}
+
+/* ------------------------------------------------------------------ état de la page */
+const PERIODES = [{ nom: "30 min", minutes: 30 }, { nom: "1 h", minutes: 60 }, { nom: "3 h", minutes: 180 }, { nom: "Tout", minutes: 0 }];
+const etat = { donnees: null, minutes: 60, ville: "", cas: null };
+const FENETRE_MS = 600000;
+
+function tranche() {
+  const d = etat.donnees, fin = Math.max(...d.kpi.map((l) => Date.parse(l.window_end)));
+  const limite = etat.minutes ? fin - etat.minutes * 60000 : -Infinity;
+  const dans = (l) => Date.parse(l.window_end) > limite;
+  return { kpi: d.kpi.filter(dans), rejet: d.rejet.filter(dans) };
+}
+function parFenetre(lignes, selection) {
+  const groupes = new Map();
+  for (const l of lignes) {
+    if (selection && l.city !== selection) continue;
+    const t = Date.parse(l.window_start);
+    if (!groupes.has(t)) groupes.set(t, []);
+    groupes.get(t).push(l);
+  }
+  return [...groupes.entries()].sort((a, b) => a[0] - b[0]);
+}
+const taux = (lignes) => { const r = somme(lignes, (l) => l.nb_rejected), c = somme(lignes, (l) => l.nb_completed); return r + c ? r / (r + c) : null; };
+
+/* ------------------------------------------------------------------ section 1 : activité */
+function rendreActivite() {
+  const d = etat.donnees;
+  if (!d.kpi.length) { remplacer($("tuiles"), h("div", { class: "carte vide", text: "La table Gold kpi_city_10min est vide : le pipeline n'a pas encore écrit de fenêtre." })); return; }
+  const { kpi, rejet } = tranche(), maintenant = Date.parse(d.genere_le);
+  const scope = etat.ville ? kpi.filter((l) => l.city === etat.ville) : kpi;
+  const fenetres = parFenetre(kpi, etat.ville);
+  const enCours = fenetres.length && fenetres[fenetres.length - 1][0] + FENETRE_MS > maintenant ? fenetres[fenetres.length - 1][0] : null;
+  const closes = fenetres.filter(([t]) => enCours == null || t < enCours);
+  const lieu = etat.ville || "toutes les villes";
+
+  const initiees = somme(scope, (l) => l.nb_transactions), reglees = somme(scope, (l) => l.nb_completed);
+  const rejets = somme(scope, (l) => l.nb_rejected), montant = somme(scope, (l) => l.montant_total_mad);
+  const minutes = fenetres.length ? (Math.min(maintenant, fenetres[fenetres.length - 1][0] + FENETRE_MS) - fenetres[0][0]) / 60000 : 0;
+  remplacer($("tuiles"), 
+    tuile("Transactions initiées", compact(initiees), null, minutes > 0 ? `≈ ${fDecimal.format(initiees / minutes)} par minute · ${lieu}` : lieu, closes.map(([, l]) => somme(l, (x) => x.nb_transactions))),
+    tuile("Montant réglé", compact(montant), "MAD", `${entier(reglees)} transactions abouties`, closes.map(([, l]) => somme(l, (x) => x.montant_total_mad))),
+    tuile("Taux de rejet", pct(taux(scope)), null, `${entier(rejets)} rejets sur ${entier(rejets + reglees)} transactions dénouées`, closes.map(([, l]) => taux(l))),
+    tuile("Montant moyen réglé", reglees ? fDecimal.format(montant / reglees) : "—", "MAD", "par transaction aboutie", closes.map(([, l]) => { const c = somme(l, (x) => x.nb_completed); return c ? somme(l, (x) => x.montant_total_mad) / c : null; })));
+
+  // Transactions initiées par fenêtre de 10 minutes (une série : le périmètre choisi)
+  const volume = fenetres.map(([t, l]) => ({ t, v: somme(l, (x) => x.nb_transactions), detail: `${compact(somme(l, (x) => x.montant_total_mad))} MAD réglés` }));
+  carte("c-volume", "Transactions initiées par fenêtre de 10 minutes", `Fenêtres fixes (tumbling), ${lieu}` + (enCours != null ? " — le dernier point est la fenêtre en cours" : ""),
+    (corps) => courbe(corps, { titre: "Transactions initiées par fenêtre", series: [{ nom: "transactions initiées", couleur: "var(--serie-1)", points: volume }], format: entier, enCours, dureeFenetre: FENETRE_MS, lavis: true }),
+    () => tableSimple([{ nom: "Fenêtre" }, { nom: "Transactions initiées", n: 1 }, { nom: "Abouties", n: 1 }, { nom: "Rejetées", n: 1 }, { nom: "Montant réglé (MAD)", n: 1 }],
+      fenetres.map(([t, l]) => [`${heure(t)} – ${heure(t + FENETRE_MS)}`, entier(somme(l, (x) => x.nb_transactions)), entier(somme(l, (x) => x.nb_completed)), entier(somme(l, (x) => x.nb_rejected)), entier(somme(l, (x) => x.montant_total_mad))])));
+
+  // Taux de rejet sur fenêtre glissante : la ville choisie en avant, l'ensemble en contexte
+  const glissant = parFenetre(rejet, null);
+  const serieRejet = (selection) => glissant.map(([t, l]) => {
+    const lignes = selection ? l.filter((x) => x.city === selection) : l, denouees = somme(lignes, (x) => x.nb_denouees);
+    return { t, v: denouees ? somme(lignes, (x) => x.nb_rejected) / denouees : null, detail: `${entier(somme(lignes, (x) => x.nb_rejected))} rejets / ${entier(denouees)}` };
+  });
+  const ensemble = serieRejet(null), moyenne = taux(rejet.length ? kpi : []);
+  const seriesRejet = etat.ville
+    ? [{ nom: etat.ville, couleur: "var(--serie-1)", points: serieRejet(etat.ville) }, { nom: "Toutes les villes", couleur: "var(--contexte)", points: ensemble }]
+    : [{ nom: "Toutes les villes", couleur: "var(--serie-1)", points: ensemble }];
+  const finGlissante = glissant.length && glissant[glissant.length - 1][0] + FENETRE_MS > maintenant ? glissant.filter(([t]) => t + FENETRE_MS > maintenant)[0][0] : null;
+  carte("c-rejet", "Taux de rejet sur fenêtre glissante", "Fenêtre de 10 minutes avancée toutes les 5 minutes — rejets / transactions dénouées",
+    (corps) => courbe(corps, { titre: "Taux de rejet", series: seriesRejet, format: pct, formatAxe: (v) => fEntier.format(v * 100) + " %", enCours: finGlissante, dureeFenetre: FENETRE_MS, repere: { valeur: moyenne, nom: "Moyenne de la période" } }),
+    () => tableSimple([{ nom: "Fenêtre" }, ...seriesRejet.map((se) => ({ nom: se.nom, n: 1 })), { nom: "Rejets / dénouées", n: 1 }],
+      glissant.map(([t], i) => [`${heure(t)} – ${heure(t + FENETRE_MS)}`, ...seriesRejet.map((se) => pct(se.points[i].v)), seriesRejet[0].points[i].detail.replace(" rejets", "")])),
+    h("div", { class: "legende" }, seriesRejet.map((se) => h("span", null, h("i", { class: "cle-ligne", style: `border-color:${se.couleur}` }), se.nom)),
+      h("span", null, h("i", { class: "cle-tirets" }), `Moyenne de la période : ${pct(moyenne)}`)));
+
+  // Classements par ville (les barres restent sur toutes les villes ; la ville choisie est mise en avant)
+  const villes = [...new Set(kpi.map((l) => l.city))].map((ville) => {
+    const l = kpi.filter((x) => x.city === ville);
+    return { nom: ville, initiees: somme(l, (x) => x.nb_transactions), montant: somme(l, (x) => x.montant_total_mad), rejets: somme(l, (x) => x.nb_rejected), denouees: somme(l, (x) => x.nb_rejected + x.nb_completed), taux: taux(l) };
+  });
+  const choisir = (ville) => { etat.ville = etat.ville === ville ? "" : ville; $("ville").value = etat.ville; rendre(); };
+  const parVolume = [...villes].sort((a, b) => b.initiees - a.initiees), parTaux = [...villes].sort((a, b) => (b.taux || 0) - (a.taux || 0));
+  carte("c-villes", "Transactions initiées par ville", "Classement sur la période — cliquer sur une ville pour filtrer",
+    (corps) => barres(corps, { lignes: parVolume.map((v) => ({ nom: v.nom, valeur: v.initiees, detail: `transactions initiées · ${compact(v.montant)} MAD réglés` })), format: entier, accent: etat.ville, surChoix: choisir }),
+    () => tableSimple([{ nom: "Ville" }, { nom: "Transactions initiées", n: 1 }, { nom: "Montant réglé (MAD)", n: 1 }], parVolume.map((v) => [v.nom, entier(v.initiees), entier(v.montant)])));
+  const global = taux(kpi);
+  carte("c-rejet-villes", "Taux de rejet par ville", "Rejets / transactions dénouées sur la période",
+    (corps) => barres(corps, { lignes: parTaux.map((v) => ({ nom: v.nom, valeur: v.taux, detail: `${entier(v.rejets)} rejets sur ${entier(v.denouees)} transactions dénouées` })), format: pct, accent: etat.ville, surChoix: choisir, repere: { valeur: global } }),
+    () => tableSimple([{ nom: "Ville" }, { nom: "Taux de rejet", n: 1 }, { nom: "Rejets", n: 1 }, { nom: "Dénouées", n: 1 }], parTaux.map((v) => [v.nom, pct(v.taux), entier(v.rejets), entier(v.denouees)])),
+    h("div", { class: "legende" }, h("span", null, h("i", { class: "cle-tirets" }), `Ensemble des villes : ${pct(global)}`)));
+}
+
+/* ------------------------------------------------------------------ section 2 : analyse de graphes */
+const TYPES = {
+  appareil_partage: { nom: "Appareil partagé", trace: "M3 2h8v10H3zM6 10h2" },
+  transfert_circulaire: { nom: "Transfert circulaire", trace: "M11.5 7a4.5 4.5 0 1 1-1.6-3.4M11.5 2v2.4H9" },
+  compte_collecteur: { nom: "Compte collecteur", trace: "M2 3l5 4M12 3L7 7M7 2v5M7 7v5M5 10l2 2 2-2" },
+  composante_comptes_appareils: { nom: "Grappe de comptes", trace: "M4 4h0M10 4h0M7 10h0M4 4l3 6 3-6z" },
+};
+const INDICATEURS = { nb_comptes: "comptes", nb_tours: "tours complets", nb_expediteurs: "expéditeurs" };
+const TYPES_NOEUD = { wallet: { nom: "Compte", couleur: "var(--serie-1)" }, device: { nom: "Appareil", couleur: "var(--serie-2)" }, merchant: { nom: "Commerçant", couleur: "var(--serie-3)" } };
+function pictoType(type) {
+  return s("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" },
+    s("path", { d: (TYPES[type] || TYPES.appareil_partage).trace, fill: "none", stroke: "currentColor", "stroke-width": 1.4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+}
+const nomType = (type) => (TYPES[type] || { nom: type }).nom;
+const cleCas = (c) => `${c.anomaly_type}|${c.entity_id}`;
+
+/* Sous-graphe d'un cas : arêtes exportées par le notebook (à défaut, étoile entité <- comptes). */
+function sousGraphe(c) {
+  const noeuds = new Map(), liens = [];
+  const noeud = (id, type) => { if (!noeuds.has(id)) noeuds.set(id, { id, type, degre: 0 }); return noeuds.get(id); };
+  if (Array.isArray(c.liens) && c.liens.length) {
+    for (const l of c.liens) {
+      const a = noeud(l.src, l.src_type), b = noeud(l.dst, l.dst_type);
+      a.degre++; b.degre++; liens.push({ a, b, relation: l.relation, nb: l.nb_transactions, montant: l.montant_total_mad });
+    }
+  } else if (c.entity_type !== "cycle" && c.entity_type !== "component") {
+    const centre = noeud(c.entity_id, c.entity_type);
+    for (const id of c.comptes || []) { const a = noeud(id, "wallet"); a.degre++; centre.degre++; liens.push({ a, b: centre, relation: c.entity_type === "device" ? "USES_DEVICE" : "TRANSFERS_TO" }); }
+  } else {
+    const membres = (c.comptes || []).map((id) => noeud(id, "wallet"));
+    if (c.entity_type === "cycle") membres.forEach((a, i) => { const b = membres[(i + 1) % membres.length]; a.degre++; b.degre++; liens.push({ a, b, relation: "TRANSFERS_TO" }); });
+  }
+  const signales = new Set(c.entity_type === "cycle" ? c.comptes : noeuds.has(c.entity_id) ? [c.entity_id]
+    : [...noeuds.values()].filter((n) => n.type === "device" && n.degre >= (c.seuil || 3)).map((n) => n.id));
+  return { noeuds: [...noeuds.values()], liens, signales };
+}
+/* Placement par forces (Fruchterman–Reingold), déterministe : départ sur un cercle. */
+function placer(noeuds, liens, largeur, hauteur) {
+  const n = noeuds.length;
+  noeuds.forEach((p, i) => { const a = 2 * Math.PI * i / n; p.x = Math.cos(a); p.y = Math.sin(a); });
+  const k = 1.6 / Math.sqrt(n);
+  let chaleur = 0.25;
+  for (let tour = 0; tour < 320; tour++) {
+    for (const p of noeuds) { p.fx = -p.x * 0.02; p.fy = -p.y * 0.02; }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = noeuds[i], b = noeuds[j]; let dx = a.x - b.x, dy = a.y - b.y; const d = Math.hypot(dx, dy) || 0.001, f = k * k / d;
+      dx = dx / d * f; dy = dy / d * f; a.fx += dx; a.fy += dy; b.fx -= dx; b.fy -= dy;
+    }
+    for (const l of liens) {
+      let dx = l.a.x - l.b.x, dy = l.a.y - l.b.y; const d = Math.hypot(dx, dy) || 0.001, f = d * d / k;
+      dx = dx / d * f; dy = dy / d * f; l.a.fx -= dx; l.a.fy -= dy; l.b.fx += dx; l.b.fy += dy;
+    }
+    for (const p of noeuds) { const d = Math.hypot(p.fx, p.fy) || 0.001, pas = Math.min(d, chaleur); p.x += p.fx / d * pas; p.y += p.fy / d * pas; }
+    chaleur *= 0.985;
+  }
+  const xs = noeuds.map((p) => p.x), ys = noeuds.map((p) => p.y), marge = 34;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (const p of noeuds) {
+    p.x = x1 === x0 ? largeur / 2 : marge + (p.x - x0) / (x1 - x0) * (largeur - 2 * marge);
+    p.y = y1 === y0 ? hauteur / 2 : marge + (p.y - y0) / (y1 - y0) * (hauteur - 2 * marge);
+  }
+}
+function dessinerSousGraphe(conteneur, c) {
+  const { noeuds, liens, signales } = sousGraphe(c);
+  if (!noeuds.length) { remplacer(conteneur, h("div", { class: "vide", text: "Aucun lien à représenter pour ce cas." })); return; }
+  const largeur = Math.max(300, conteneur.clientWidth || 380), hauteur = 300;
+  placer(noeuds, liens, largeur, hauteur);
+  const svg = s("svg", { viewBox: `0 0 ${largeur} ${hauteur}`, height: hauteur, role: "img", "aria-label": `Sous-graphe du cas ${c.entity_id}` },
+    s("defs", null, s("marker", { id: "fleche", viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: "auto" }, s("path", { d: "M0 0.8L7 4L0 7.2z", fill: "var(--axe)" }))));
+  const rayon = (p) => signales.has(p.id) ? 10 : 6;
+  for (const l of liens) {
+    const d = Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y) || 1, ux = (l.b.x - l.a.x) / d, uy = (l.b.y - l.a.y) / d;
+    svg.append(s("line", { x1: l.a.x + ux * (rayon(l.a) + 2), y1: l.a.y + uy * (rayon(l.a) + 2), x2: l.b.x - ux * (rayon(l.b) + 5), y2: l.b.y - uy * (rayon(l.b) + 5),
+      stroke: "var(--axe)", "stroke-width": 1, "marker-end": "url(#fleche)" }));
+  }
+  for (const p of noeuds) {
+    const type = TYPES_NOEUD[p.type] || TYPES_NOEUD.wallet, r = rayon(p);
+    if (signales.has(p.id)) svg.append(s("circle", { cx: p.x, cy: p.y, r: r + 4, fill: "none", stroke: "var(--critique)", "stroke-width": 2 }));
+    svg.append(s("circle", { cx: p.x, cy: p.y, r, fill: type.couleur, stroke: "var(--surface)", "stroke-width": 2 }));
+    if (signales.has(p.id)) svg.append(s("text", { class: "etiquette", x: p.x, y: p.y - r - 9, "text-anchor": p.x < 60 ? "start" : p.x > largeur - 60 ? "end" : "middle",
+      style: "paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round", text: p.id }));
+    const info = (e) => montrerBulle(e.clientX, e.clientY, type.nom + (signales.has(p.id) ? " signalé" : ""), [{ valeur: p.id, nom: `${p.degre} lien${p.degre > 1 ? "s" : ""}` }]);
+    svg.append(s("circle", { cx: p.x, cy: p.y, r: 13, fill: "transparent", onpointermove: info, onpointerleave: cacherBulle }));
+  }
+  remplacer(conteneur, svg);
+}
+
+function rendreGraphes() {
+  const d = etat.donnees, cas = d.anomalies || [];
+  if (!cas.length) {
+    remplacer($("c-heros"), h("div", { class: "tuile heros" }, h("div", { class: "nom", text: "Cas inhabituels à examiner" }),
+      h("div", { class: "valeur", text: "—" }), h("div", { class: "note", text: "Aucun export dans lake/gold/graph_analysis" })));
+    const attente = () => h("div", { class: "vide", text: "L'analyse de graphes (notebook 06) n'a pas encore écrit ses résultats dans la couche Gold." });
+    remplacer($("c-cas"), attente()); remplacer($("c-sous-graphe"), attente());
+  } else {
+    if (!etat.cas || !cas.some((c) => cleCas(c) === etat.cas)) etat.cas = cleCas(cas[0]);
+    const choisi = cas.find((c) => cleCas(c) === etat.cas);
+    const comptes = new Set(cas.flatMap((c) => c.comptes || []));
+    remplacer($("c-heros"), 
+      h("div", { class: "tuile heros" }, h("div", { class: "nom", text: "Cas inhabituels à examiner" }), h("div", { class: "valeur", text: entier(cas.length) }),
+        h("div", { class: "note", text: `${entier(comptes.size)} comptes concernés` })),
+      h("ul", { class: "repartition" }, Object.keys(TYPES).map((type) => h("li", null, h("span", { class: "type" }, pictoType(type), TYPES[type].nom), h("b", { text: entier(cas.filter((c) => c.anomaly_type === type).length) })))));
+    const ligne = (c) => h("tr", { class: "cliquable", tabindex: 0, "aria-selected": cleCas(c) === etat.cas ? "true" : "false",
+      onclick: () => { etat.cas = cleCas(c); rendreGraphes(); }, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { etat.cas = cleCas(c); rendreGraphes(); e.preventDefault(); } } },
+      h("td", null, h("span", { class: "type" }, pictoType(c.anomaly_type), nomType(c.anomaly_type))),
+      h("td", { class: "mono", text: c.entity_type === "component" ? `${(c.comptes || []).length} comptes` : c.entity_id.replaceAll(">", " → ") }),
+      h("td", { class: "n", text: `${entier(c.valeur)} ${INDICATEURS[c.indicateur] || ""}` }),
+      h("td", { class: "n", text: `≥ ${entier(c.seuil)}` }),
+      h("td", { class: "n", text: c.montant_total_mad == null ? "—" : compact(c.montant_total_mad) }));
+    remplacer($("c-cas"), 
+      h("header", null, h("div", null, h("h3", { text: "Cas signalés" }), h("p", { class: "sous-titre", text: "Indicateur mesuré et seuil dépassé — sélectionner une ligne pour voir le sous-graphe" }))),
+      h("div", { class: "defile" }, h("table", null,
+        h("thead", null, h("tr", null, h("th", { scope: "col", text: "Type" }), h("th", { scope: "col", text: "Entité" }), h("th", { class: "n", scope: "col", text: "Mesure" }), h("th", { class: "n", scope: "col", text: "Seuil" }), h("th", { class: "n", scope: "col", text: "Montant (MAD)" }))),
+        h("tbody", null, cas.map(ligne)))));
+    const { noeuds, liens } = sousGraphe(choisi), presents = [...new Set(noeuds.map((n) => n.type))].filter((t) => TYPES_NOEUD[t]);
+    carte("c-sous-graphe", nomType(choisi.anomaly_type), choisi.entity_type === "component" ? `${(choisi.comptes || []).length} comptes reliés par des appareils communs` : choisi.entity_id.replaceAll(">", " → "),
+      (corps) => dessinerSousGraphe(corps, choisi),
+      liens.length ? () => tableSimple([{ nom: "Origine", mono: 1 }, { nom: "Destination", mono: 1 }, { nom: "Relation" }, { nom: "Opérations", n: 1 }, { nom: "Montant (MAD)", n: 1 }],
+        liens.map((l) => [l.a.id, l.b.id, { USES_DEVICE: "utilise l'appareil", TRANSFERS_TO: "transfère à", PAYS: "paie" }[l.relation] || l.relation, entier(l.nb), l.montant == null ? "—" : entier(l.montant)])) : null,
+      h("div", null, h("div", { class: "legende" }, presents.map((t) => h("span", null, h("i", { class: "cle-point", style: `background:${TYPES_NOEUD[t].couleur}` }), TYPES_NOEUD[t].nom)),
+        h("span", null, h("i", { class: "cle-anneau" }), "Élément signalé")),
+        h("p", { class: "justification" }, choisi.justification, h("span", { text: choisi.nb_transactions != null ? ` — ${entier(choisi.nb_transactions)} opérations` : "" }))));
+  }
+
+  const centraux = d.comptes_centraux || [];
+  remplacer($("c-centraux"), 
+    h("header", null, h("div", null, h("h3", { text: "Comptes les plus centraux du réseau de transferts" }), h("p", { class: "sous-titre", text: "PageRank calculé avec GraphX (Scala) sur le graphe des transferts entre comptes" }))),
+    centraux.length ? h("div", { class: "defile" }, tableSimple([{ nom: "Compte", mono: 1 }, { nom: "PageRank", n: 1 }, { nom: "Transferts reçus de", n: 1 }, { nom: "Transferts émis vers", n: 1 }, { nom: "Taille de la composante", n: 1 }],
+      centraux.map((c) => [c.id, fDecimal.format(c.pagerank), `${entier(c.in_degree)} comptes`, `${entier(c.out_degree)} comptes`, entier(c.component_size)])))
+      : h("div", { class: "vide", text: "Les métriques GraphX (lake/gold/graphx_wallet_metrics) ne sont pas encore disponibles." }));
+  const ses = d.sessions || {};
+  remplacer($("c-sessions"), 
+    h("header", null, h("div", null, h("h3", { text: "Sessions d'activité par appareil" }),
+      h("p", { class: "sous-titre", text: ses.total ? `${entier(ses.total)} sessions closes (5 min d'inactivité) · ${duree(ses.duree_moyenne_s)} et ${fDecimal.format(ses.transactions_moyennes)} transactions en moyenne` : "Fenêtres de session, 5 minutes d'inactivité" }))),
+    (ses.principales || []).length ? h("div", { class: "defile" }, tableSimple([{ nom: "Appareil", mono: 1 }, { nom: "Début" }, { nom: "Durée", n: 1 }, { nom: "Transactions", n: 1 }, { nom: "Montant (MAD)", n: 1 }],
+      ses.principales.map((x) => [x.device_id, heureS(x.session_debut), duree(x.duree_session_s), entier(x.nb_transactions), entier(x.montant_total_mad)])))
+      : h("div", { class: "vide", text: "Aucune session close pour l'instant." }));
+}
+
+/* ------------------------------------------------------------------ section 3 : pipeline */
+const NOMS_REQUETES = {
+  bronze_transactions_raw: "Bronze · JSON brut", silver_transactions_clean: "Silver · transactions nettoyées",
+  gold_kpi_city_10min: "Gold · KPI par ville (10 min)", gold_reject_rate_sliding: "Gold · taux de rejet glissant", gold_device_sessions: "Gold · sessions par appareil",
+};
+function etatRequete(r) {
+  if (r.age_s == null || r.age_s > 300) return ["critique", "Arrêtée"];
+  if (r.age_s > 120 || (r.retard_messages || 0) > 3000) return ["attention", "En retard"];
+  return ["bon", "Active"];
+}
+function rendrePipeline() {
+  const p = etat.donnees.pipeline || { requetes: [] }, requetes = p.requetes || [];
+  const etats = requetes.map(etatRequete), pire = etats.some((e) => e[0] === "critique") ? "critique" : etats.some((e) => e[0] === "attention") ? "attention" : "bon";
+  const libelle = !requetes.length ? ["critique", "Pipeline : aucun micro-batch observé"] : pire === "bon" ? ["bon", "Pipeline actif"] : pire === "attention" ? ["attention", "Pipeline en retard"] : ["critique", "Pipeline arrêté"];
+  remplacer($("etat-pipeline"), icone(libelle[0]), libelle[1]);
+  const retard = requetes.length ? Math.max(...requetes.map((r) => r.retard_messages || 0)) : null;
+  const age = requetes.length ? Math.min(...requetes.map((r) => r.age_s ?? Infinity)) : null;
+  const v = etat.donnees.versions_delta || {};
+  remplacer($("tuiles-pipeline"), 
+    tuile("Messages publiés dans Kafka", compact(p.messages_publies), null, p.kafka_fin ? `Topic transactions · offsets de fin ${Object.entries(p.kafka_fin).map(([part, o]) => `p${part} : ${entier(o)}`).join(", ")}` : "Kafka injoignable"),
+    tuile("Retard maximal du traitement", retard == null ? "—" : compact(retard), "messages", age == null || !isFinite(age) ? "Aucun lot observé" : `Dernier micro-batch il y a ${duree(age)}`),
+    tuile("Version de la table Gold Delta", v.kpi_city_10min == null || v.kpi_city_10min < 0 ? "—" : entier(v.kpi_city_10min), null, `kpi_city_10min · taux de rejet : v${v.reject_rate_city_sliding ?? "—"} · sessions : v${v.device_sessions ?? "—"}`));
+  remplacer($("c-requetes"), 
+    h("header", null, h("div", null, h("h3", { text: "Requêtes Structured Streaming" }), h("p", { class: "sous-titre", text: "D'après le journal de progression du pipeline et les offsets de fin du topic" }))),
+    requetes.length ? h("div", { class: "defile" }, h("table", null,
+      h("thead", null, h("tr", null, ["Requête", "État", "Dernier lot", "Lignes lues", "Durée du lot", "Durées récentes", "Watermark", "Retard", "Lignes d'état", "Hors watermark"].map((t, i) => h("th", { class: i >= 2 && i !== 5 && i !== 6 ? "n" : null, scope: "col", text: t })))),
+      h("tbody", null, requetes.map((r, i) => h("tr", null,
+        h("td", { text: NOMS_REQUETES[r.name] || r.name }), h("td", null, etiquetteEtat(etats[i][0], etats[i][1])),
+        h("td", { class: "n", text: `n° ${entier(r.batch)}` }), h("td", { class: "n", text: entier(r.lignes) }),
+        h("td", { class: "n", text: r.duree_ms == null ? "—" : `${fDecimal.format(r.duree_ms / 1000)} s` }),
+        h("td", null, tendance((r.historique || []).map((x) => x.duree_ms), 84, 22)),
+        h("td", { text: r.watermark && !r.watermark.startsWith("1970") ? heureS(r.watermark) : "—" }),
+        h("td", { class: "n", text: r.retard_messages == null ? "—" : entier(r.retard_messages) }),
+        h("td", { class: "n", text: entier(r.lignes_etat) }), h("td", { class: "n", text: entier(r.hors_watermark) }))))))
+      : h("div", { class: "vide", text: "Le journal results/streaming/partie5_progress.jsonl est vide : le pipeline n'a pas encore démarré." }));
+}
+
+/* ------------------------------------------------------------------ rendu d'ensemble et rafraîchissement */
+function rendre() {
+  const d = etat.donnees;
+  if (!d) return;
+  if (d.erreur) { remplacer($("etat-pipeline"), icone("critique"), "Données indisponibles"); $("maj").textContent = d.erreur; return; }
+  const villes = [...new Set(d.kpi.map((l) => l.city))].sort((a, b) => a.localeCompare(b, "fr"));
+  const selecteur = $("ville");
+  if (selecteur.options.length !== villes.length + 1) {
+    remplacer(selecteur, h("option", { value: "", text: "Toutes les villes" }), villes.map((v) => h("option", { value: v, text: v })));
+    selecteur.value = etat.ville;
+  }
+  for (const b of $("periodes").children) b.setAttribute("aria-pressed", String(+b.dataset.minutes === etat.minutes));
+  rendreActivite(); rendreGraphes(); rendrePipeline();
+  $("maj").textContent = `Mis à jour à ${heureS(d.genere_le)}`;
+  $("pied").textContent = "Sources : lake/gold/kpi_city_10min, reject_rate_city_sliding et device_sessions (Delta Lake), lake/gold/graph_analysis et graphx_wallet_metrics (Parquet), journal de progression du pipeline. Heures affichées dans le fuseau du navigateur.";
+}
+async function charger() {
+  const lent = setTimeout(() => document.body.classList.add("recharge"), 600);
+  try {
+    const reponse = await fetch("/api/donnees", { cache: "no-store" });
+    etat.donnees = await reponse.json();
+    rendre();
+  } catch (erreur) {
+    remplacer($("etat-pipeline"), icone("critique"), "Serveur du tableau de bord injoignable");
+  } finally { clearTimeout(lent); document.body.classList.remove("recharge"); }
+}
+
+remplacer($("periodes"), PERIODES.map((p) => h("button", { type: "button", "data-minutes": p.minutes, "aria-pressed": "false", text: p.nom,
+  onclick: () => { etat.minutes = p.minutes; rendre(); } })));
+$("ville").addEventListener("change", (e) => { etat.ville = e.target.value; rendre(); });
+const sombre = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+const libelleTheme = () => { $("theme").textContent = sombre() ? "Thème clair" : "Thème sombre"; };
+$("theme").addEventListener("click", () => { document.documentElement.dataset.theme = sombre() ? "light" : "dark"; libelleTheme(); });
+if (new URLSearchParams(location.search).get("theme")) document.documentElement.dataset.theme = new URLSearchParams(location.search).get("theme");
+libelleTheme();
+let attente = null;
+addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(rendre, 150); });
+charger();
+setInterval(() => { if (!document.hidden) charger(); }, 10000);
+</script>
+</body>
+</html>
