@@ -1,0 +1,401 @@
+# %% [markdown]
+# # Partie 5 — Pipeline de production Spark–Kafka
+#
+# **Projet SahlPay — Jalon 2.** Le pipeline est un driver Spark longue durée
+# (`streaming/partie5_pipeline.py`, service Docker `pipeline`) qui fait tourner cinq requêtes
+# Structured Streaming, chacune avec son checkpoint dans `lake/checkpoints/` :
+#
+# | Requête | Traitement | Sink | Mode |
+# |---|---|---|---|
+# | `bronze_transactions_raw` | message Kafka brut | JSON `bronze/transactions_raw/` | append |
+# | `silver_transactions_clean` | nettoyage, dédoublonnage, jointure `merchants`, `amount_band` | Parquet `silver/transactions_clean/` (city, date) | append |
+# | `gold_kpi_city_10min` | fenêtre **tumbling** de 10 min par ville | Delta `gold/kpi_city_10min/` (MERGE) | update |
+# | `gold_reject_rate_sliding` | fenêtre **sliding** 10 min / 5 min : taux de rejet | Delta `gold/reject_rate_city_sliding/` (MERGE) | update |
+# | `gold_device_sessions` | fenêtre de **session** (5 min d'inactivité) par appareil | Delta `gold/device_sessions/` | append |
+#
+# ```bash
+# docker compose --profile stream up -d producer pipeline     # générateur + pipeline
+# bash scripts/demo_reprise.sh                                # arrêt, 2 minutes d'attente, reprise
+# ```
+# Ce notebook ne relance pas le flux : il **relit en batch** ce que le pipeline a écrit et les
+# journaux qu'il a laissés (`results/streaming/`), pour vérifier chaque point du sujet.
+
+# %%
+import inspect
+import json
+import statistics
+import sys
+import time
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Code
+from pyspark.sql import functions as F
+
+sys.path.insert(0, "/opt/workspace/streaming")
+import commun
+import controle_reprise
+import partie5_pipeline as pipeline
+from commun import (BRONZE_RAW, CHECKPOINTS, GOLD_KPI, GOLD_REJET, GOLD_SESSIONS, KAFKA_BOOTSTRAP,
+                    RESULTATS, SILVER_CLEAN, TOPIC)
+
+spark = commun.creer_session("SahlPay-P5-Analyse", partitions_shuffle=8)
+sc = spark.sparkContext
+RESULTS = Path("/opt/workspace/results")
+bilan: dict = {}
+pd.set_option("display.max_colwidth", 120)
+print(spark.version, "|", sc.master, "|", sc.applicationId)
+
+# %% [markdown]
+# ## 1. Nettoyage, dédoublonnage et enrichissement
+# Le code ci-dessous est celui que le pipeline exécute (module `streaming/commun.py`).
+
+# %%
+Code(inspect.getsource(commun.nettoyer) + "\n\n" + inspect.getsource(commun.enrichir), language="python")
+
+# %%
+silver = spark.read.parquet(SILVER_CLEAN).cache()
+sc.setJobGroup("p5-silver", "P5 Lecture de la couche Silver")
+n_silver = silver.count()
+n_cles = silver.select("tx_id", "status").distinct().count()
+print(f"Silver : {n_silver} lignes | couples (tx_id, status) distincts : {n_cles} | doublons restants : {n_silver - n_cles}")
+silver.printSchema()
+silver.select("tx_id", "type", "payee_id", "status", "amount_mad", "amount_band", "merchant_name",
+              "merchant_category", "city", "date").show(6, truncate=False)
+
+# %%
+sc.setJobGroup("p5-silver-controles", "P5 Contrôles de l'enrichissement")
+print("Paiements P2M sans commerçant trouvé dans le référentiel :",
+      silver.filter((F.col("type") == "P2M") & F.col("merchant_name").isNull()).count())
+print("Transferts P2P (pas de commerçant, jointure gauche) :",
+      silver.filter(F.col("type") == "P2P").count())
+silver.groupBy("amount_band").agg(F.count("*").alias("evenements"),
+                                  F.round(F.min("amount_mad"), 2).alias("min_mad"),
+                                  F.round(F.max("amount_mad"), 2).alias("max_mad")).orderBy("min_mad").show()
+print("Partitions Silver (city, date) :")
+partitions = silver.groupBy("city", "date").count().orderBy("city", "date")
+partitions.show(30)
+bilan["silver"] = {"lignes": n_silver, "cles_distinctes": n_cles, "partitions": partitions.count()}
+
+# %% [markdown]
+# ## 2. Fenêtrage
+# Les trois agrégations partent du même flux nettoyé ; seul le type de fenêtre change.
+
+# %%
+Code(inspect.getsource(pipeline.kpi_tumbling) + "\n\n" + inspect.getsource(pipeline.taux_rejet_sliding)
+     + "\n\n" + inspect.getsource(pipeline.sessions_appareil), language="python")
+
+# %% [markdown]
+# ### Fenêtre tumbling de 10 minutes — `gold/kpi_city_10min/` (Delta Lake, relu en batch)
+
+# %%
+kpi = spark.read.format("delta").load(GOLD_KPI).cache()
+sc.setJobGroup("p5-gold-kpi", "P5 Lecture batch de la table Delta Gold")
+print(f"Table Gold : {kpi.count()} lignes (ville, fenêtre) | fenêtres : {kpi.select('window_start').distinct().count()}")
+kpi.orderBy(F.desc("window_start"), F.desc("nb_transactions")).show(12, truncate=False)
+
+# %%
+vue_fenetres = (kpi.groupBy("window_start").pivot("city")
+                .agg(F.first("nb_transactions")).orderBy("window_start").toPandas().set_index("window_start"))
+vue_fenetres["TOTAL"] = vue_fenetres.sum(axis=1)
+vue_fenetres
+
+# %% [markdown]
+# ### Fenêtre sliding de 10 minutes glissant toutes les 5 minutes — taux de rejet
+# Chaque événement appartient à deux fenêtres qui se chevauchent : on le voit sur les bornes.
+
+# %%
+rejet = spark.read.format("delta").load(GOLD_REJET).cache()
+print(f"Lignes : {rejet.count()}")
+rejet.filter(F.col("city") == "Casablanca").orderBy("window_start") \
+     .select("window_start", "window_end", "city", "nb_rejected", "nb_completed", "nb_denouees", "taux_rejet") \
+     .show(12, truncate=False)
+rejet.groupBy("city").agg(F.sum("nb_rejected").alias("rejets"), F.sum("nb_denouees").alias("denouees")) \
+     .withColumn("taux_rejet_moyen", F.round(F.col("rejets") / F.col("denouees"), 4)) \
+     .orderBy(F.desc("taux_rejet_moyen")).show()
+
+# %% [markdown]
+# ### Fenêtre de session par appareil (5 minutes d'inactivité)
+# Une session n'est émise qu'une fois fermée : 5 minutes sans événement, puis le temps que le
+# watermark dépasse sa fin.
+
+# %%
+sessions = spark.read.format("delta").load(GOLD_SESSIONS).cache()
+n_sessions = sessions.count()
+print(f"Sessions fermées : {n_sessions}")
+sessions.orderBy(F.desc("nb_transactions")).show(8, truncate=False)
+sessions.select(F.round(F.avg("duree_session_s"), 1).alias("duree_moyenne_s"),
+                F.max("duree_session_s").alias("duree_max_s"),
+                F.round(F.avg("nb_transactions"), 2).alias("transactions_par_session"),
+                F.max("nb_transactions").alias("transactions_max")).show()
+bilan["gold"] = {"kpi_lignes": kpi.count(), "rejet_lignes": rejet.count(), "sessions": n_sessions}
+
+# %% [markdown]
+# ## 3. Sink Gold en Delta Lake : historique de la table
+# Les KPI sont écrits par `MERGE` (un « upsert » par micro-batch, sur la clé ville + fenêtre).
+# `DESCRIBE HISTORY` montre une version par micro-batch.
+
+# %%
+Code(inspect.getsource(pipeline.upsert_delta), language="python")
+
+# %%
+historique = spark.sql(f"DESCRIBE HISTORY delta.`{GOLD_KPI}`").cache()
+print(f"Versions de la table : {historique.count()}")
+historique.groupBy("operation").count().show()
+vue_historique = historique.select(
+    "version", "timestamp", "operation",
+    F.col("operationMetrics")["numTargetRowsInserted"].alias("lignes_inserees"),
+    F.col("operationMetrics")["numTargetRowsUpdated"].alias("lignes_mises_a_jour"),
+    F.col("operationMetrics")["numSourceRows"].alias("lignes_du_micro_batch"),
+    F.col("operationMetrics")["executionTimeMs"].alias("duree_ms"))
+print("Premières versions :")
+vue_historique.orderBy("version").show(4, truncate=False)
+print("Dernières versions :")
+vue_historique.orderBy(F.desc("version")).show(8, truncate=False)
+(RESULTS / "partie5_describe_history.txt").write_text(
+    vue_historique.orderBy(F.desc("version"))._jdf.showString(12, 0, False), encoding="utf-8")
+
+# %%
+# Voyage dans le temps : la table telle qu'elle était quelques versions après sa création
+derniere = historique.agg(F.max("version")).first()[0]
+for version_delta in sorted({1, derniere // 2, derniere}):
+    ancienne = spark.read.format("delta").option("versionAsOf", version_delta).load(GOLD_KPI)
+    print(f"version {version_delta:>4} : {ancienne.count():>4} lignes, "
+          f"{ancienne.agg(F.sum('nb_evenements')).first()[0]} événements agrégés")
+spark.sql(f"DESCRIBE DETAIL delta.`{GOLD_KPI}`").select("format", "numFiles", "sizeInBytes").show()
+
+# %%
+# Le sink Delta natif (sessions, mode append) : chaque version porte l'identifiant de la requête et du micro-batch
+spark.sql(f"DESCRIBE HISTORY delta.`{GOLD_SESSIONS}`").select(
+    "version", "timestamp", "operation",
+    F.col("operationParameters")["queryId"].alias("queryId"),
+    F.col("operationParameters")["epochId"].alias("epochId"),
+    F.col("operationMetrics")["numOutputRows"].alias("lignes")).orderBy(F.desc("version")).show(5, truncate=False)
+bilan["delta"] = {"versions_kpi": int(derniere) + 1,
+                  "operations": {r["operation"]: r["count"] for r in historique.groupBy("operation").count().collect()}}
+
+# %% [markdown]
+# ### Cohérence Gold / Silver
+# On recalcule en batch les mêmes KPI à partir de Silver et on compare à la table Gold alimentée
+# en continu. Les deux requêtes ont chacune leur watermark : un événement très en retard peut être
+# accepté par l'une et ignoré par l'autre, d'où un écart possible de quelques unités.
+
+# %%
+recalcul = pipeline.kpi_tumbling(silver).withColumnRenamed("nb_evenements", "nb_evenements_silver")
+comparaison = (kpi.join(recalcul.select("city", "window_start", "nb_evenements_silver"), ["city", "window_start"], "full_outer")
+               .withColumn("ecart", F.coalesce("nb_evenements", F.lit(0)) - F.coalesce("nb_evenements_silver", F.lit(0))))
+resume = comparaison.agg(F.count("*").alias("fenetres"),
+                         F.sum(F.when(F.col("ecart") == 0, 1).otherwise(0)).alias("identiques"),
+                         F.sum(F.abs("ecart")).alias("ecart_total_evenements"),
+                         F.sum("nb_evenements").alias("evenements_gold"),
+                         F.sum("nb_evenements_silver").alias("evenements_silver")).first().asDict()
+bilan["coherence_gold_silver"] = resume
+print(resume)
+
+# %% [markdown]
+# ## 4. Offsets, checkpoints et consumer groups
+# Spark ne s'appuie pas sur les offsets validés dans Kafka : pour chaque micro-batch, il écrit la
+# plage d'offsets à traiter dans `checkpoints/<requête>/offsets/<n>` **avant** de traiter, puis un
+# fichier `commits/<n>` **après** l'écriture. C'est ce journal qui fait foi au redémarrage.
+
+# %%
+etats = {r: controle_reprise.etat_checkpoint(spark, r) for r in controle_reprise.REQUETES}
+vue_checkpoints = pd.DataFrame([
+    {"requête": r, "dernier batch planifié (offsets/)": e["dernier_batch_planifie"],
+     "dernier batch validé (commits/)": e["dernier_batch_valide"],
+     "offsets validés par partition": e.get("offsets_valides"),
+     "messages validés": e.get("messages_valides")} for r, e in etats.items() if e])
+vue_checkpoints
+
+# %%
+# Contenu brut du dernier fichier d'offsets de la requête Silver
+dernier = etats["silver_transactions_clean"]["dernier_batch_planifie"]
+print(f"lake/checkpoints/silver_transactions_clean/offsets/{dernier} :")
+for ligne in spark.read.text(f"{CHECKPOINTS}/silver_transactions_clean/offsets/{dernier}").collect():
+    print("  ", ligne.value[:150])
+
+# %%
+# Comparaison avec Kafka (offsets de fin du topic, lus en batch)
+fin_kafka = {r["partition"]: r["fin"] for r in (
+    spark.read.format("kafka").option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP).option("subscribe", TOPIC)
+    .option("startingOffsets", "earliest").option("endingOffsets", "latest").load()
+    .groupBy("partition").agg((F.max("offset") + 1).alias("fin")).collect())}
+valides = etats["silver_transactions_clean"]["offsets_valides"]
+pd.DataFrame([{"partition": p, "offset de fin Kafka": fin_kafka[p], "offset validé par le checkpoint Silver": valides[p],
+               "retard (messages)": fin_kafka[p] - valides[p]} for p in sorted(fin_kafka)])
+
+# %% [markdown]
+# `kafka-consumer-groups.sh --describe` ne connaît que les offsets **validés dans Kafka**. Spark
+# n'en valide aucun (ses consommateurs sont assignés manuellement, sans groupe). Pour que le retard
+# du pipeline reste visible avec l'outil standard, un `StreamingQueryListener` publie, après chaque
+# micro-batch, les offsets du checkpoint dans un groupe `sahlpay-<requête>` — uniquement pour la
+# supervision. Les deux vues concordent : c'est ce que montre le journal de la démonstration.
+
+# %% [markdown]
+# ## 5. Arrêt puis reprise : le pipeline repart au bon offset
+# `scripts/demo_reprise.sh` arrête le service `pipeline`, laisse le générateur publier au moins
+# 2 minutes, puis le relance. Journal complet de la démonstration :
+
+# %%
+print((RESULTS / "partie5_reprise.log").read_text(encoding="utf-8"))
+
+# %%
+journal = [json.loads(l) for l in (RESULTATS / "partie5_progress.jsonl").read_text(encoding="utf-8").splitlines() if l]
+
+
+def ligne(l: dict) -> dict:
+    source = l["sources"][0]
+    debut = (source.get("startOffset") or {}).get(TOPIC)
+    fin = (source.get("endOffset") or {}).get(TOPIC)
+    return {"requete": l["name"], "run": l["runId"], "batch": l["batchId"],
+            "horodatage": pd.to_datetime(l["timestamp"]), "lignes_lues": l["numInputRows"],
+            "debit_traitement": l.get("processedRowsPerSecond"),
+            "duree_ms": l["durationMs"].get("triggerExecution"),
+            "watermark": l.get("eventTime", {}).get("watermark"),
+            "debut": debut, "fin": fin,
+            "hors_watermark": sum(o.get("numRowsDroppedByWatermark", 0) for o in l.get("stateOperators", [])),
+            "lignes_etat": sum(o.get("numRowsTotal", 0) for o in l.get("stateOperators", []))}
+
+
+lots = pd.DataFrame([ligne(l) for l in journal if "batchId" in l and l["numInputRows"] > 0])
+demarrages = pd.DataFrame([l for l in journal if l.get("evenement") == "demarrage"])
+print(f"{len(lots)} micro-batches journalisés | lancements du pipeline : {demarrages.groupby('name').size().max()}")
+
+# Continuité des offsets : chaque micro-batch commence exactement là où le précédent s'est arrêté,
+# y compris d'un lancement à l'autre (après l'arrêt de 2 minutes).
+continuite = []
+for requete, groupe in lots.sort_values("batch").groupby("requete"):
+    groupe = groupe.drop_duplicates("batch", keep="last")
+    precedent, ruptures = None, 0
+    for l in groupe.itertuples():
+        if precedent is not None and l.debut is not None and l.debut != precedent:
+            ruptures += 1
+        precedent = l.fin
+    continuite.append({"requête": requete, "micro-batches": len(groupe), "lancements": groupe.run.nunique(),
+                       "ruptures d'offsets": ruptures,
+                       "messages lus": int(groupe.lignes_lues.sum()),
+                       "offsets de fin": json.dumps(precedent, sort_keys=True)})
+bilan["continuite_offsets"] = continuite
+pd.DataFrame(continuite)
+
+# %%
+# Autour de la reprise : dernier micro-batch avant l'arrêt, premiers après le redémarrage (requête Silver)
+silver_lots = lots[lots.requete == "silver_transactions_clean"].drop_duplicates("batch", keep="last").sort_values("batch")
+runs = list(dict.fromkeys(silver_lots.run))
+if len(runs) >= 2:
+    avant = silver_lots[silver_lots.run == runs[-2]].tail(2)
+    apres = silver_lots[silver_lots.run == runs[-1]].head(4)
+    reprise = pd.concat([avant, apres])
+    arret_s = (apres.horodatage.iloc[0] - avant.horodatage.iloc[-1]).total_seconds()
+    normal = silver_lots.lignes_lues.median()
+    rattrapage = apres[apres.lignes_lues > 1.5 * normal]
+    bilan["reprise"] = {"interruption_s": arret_s,
+                        "lignes_premier_batch_apres_reprise": int(apres.lignes_lues.iloc[0]),
+                        "duree_premier_batch_ms": int(apres.duree_ms.iloc[0]),
+                        "micro_batches_de_rattrapage": int(len(rattrapage)),
+                        "debit_rattrapage_lignes_s": float(apres.debit_traitement.iloc[0])}
+    print(f"Interruption mesurée entre deux micro-batches : {arret_s:.0f} s — "
+          f"premier micro-batch après reprise : {int(apres.lignes_lues.iloc[0])} lignes en "
+          f"{apres.duree_ms.iloc[0] / 1000:.1f} s")
+    display(reprise[["run", "batch", "horodatage", "lignes_lues", "duree_ms", "debut", "fin"]])
+
+# %% [markdown]
+# ### Comptages avant et après le redémarrage : ni perte, ni doublon
+
+# %%
+def charger(etiquette):
+    chemin = RESULTATS / f"controle_{etiquette}.json"
+    return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
+
+
+controles = {e: charger(e) for e in ["avant_arret", "final"]}
+lignes = []
+for etiquette, c in controles.items():
+    if c:
+        lignes.append({
+            "contrôle": etiquette, "heure (UTC)": c["horodatage_utc"][11:19],
+            "messages Kafka": c["kafka"]["messages"],
+            "messages validés (checkpoint Bronze)": c["bronze"]["messages_valides_par_le_checkpoint"],
+            "lignes Bronze": c["bronze"]["lignes"],
+            "(partition, offset) distincts": c["bronze"]["couples_partition_offset_distincts"],
+            "Bronze sans perte ni doublon": c["bronze"]["sans_perte_ni_doublon"],
+            "lignes Silver": c["silver"]["lignes"],
+            "(tx_id, status) distincts": c["silver"]["couples_tx_id_status_distincts"],
+            "Silver sans doublon": c["silver"]["sans_doublon"],
+            "doublons écartés": c["silver"]["doublons_ecartes"],
+            "hors watermark": c["silver"]["absents_de_silver_car_hors_watermark"],
+            "lignes Gold KPI": c.get("gold_kpi_city_10min", {}).get("lignes"),
+            "version Delta": c.get("gold_kpi_city_10min", {}).get("version_delta")})
+bilan["controles"] = lignes
+pd.DataFrame(lignes).set_index("contrôle").T
+
+# %% [markdown]
+# ## 6. Mesures : débit, latence, temps de requêtes
+
+# %%
+def centile(serie, q):
+    return float(serie.quantile(q))
+
+
+mesures = []
+for requete, groupe in lots.groupby("requete"):
+    regime = groupe[groupe.lignes_lues <= 3 * groupe.lignes_lues.median()]       # hors rattrapages
+    mesures.append({"requête": requete, "micro-batches": len(groupe),
+                    "lignes par micro-batch (médiane)": int(regime.lignes_lues.median()),
+                    "durée médiane (s)": round(centile(regime.duree_ms, 0.5) / 1000, 2),
+                    "durée p95 (s)": round(centile(regime.duree_ms, 0.95) / 1000, 2),
+                    "débit de traitement max (lignes/s)": round(groupe.debit_traitement.max(), 0),
+                    "lignes hors watermark (cumul)": int(groupe.hors_watermark.sum()),
+                    "lignes d'état (dernier batch)": int(groupe.sort_values('batch').lignes_etat.iloc[-1])})
+bilan["mesures_requetes"] = mesures
+pd.DataFrame(mesures)
+
+# %%
+# Latence : attente d'un événement entre son arrivée dans Kafka et le début du micro-batch qui le traite,
+# à laquelle s'ajoute la durée du micro-batch.
+attente = silver.select((F.col("traite_le").cast("double") - F.col("kafka_timestamp").cast("double")).alias("s"))
+q50, q95, q99 = attente.approxQuantile("s", [0.5, 0.95, 0.99], 0.001)
+duree = lots[lots.requete == "silver_transactions_clean"].duree_ms / 1000
+retard_source = silver.select((F.col("kafka_timestamp").cast("double") - F.col("event_time").cast("double")).alias("s"))
+part_retard = retard_source.filter("s > 60").count() / n_silver
+bilan["latence_silver_s"] = {"attente_p50": round(q50, 1), "attente_p95": round(q95, 1), "attente_p99": round(q99, 1),
+                             "micro_batch_p50": round(centile(duree, 0.5), 1), "micro_batch_p95": round(centile(duree, 0.95), 1),
+                             "bout_en_bout_p50": round(q50 + centile(duree, 0.5), 1),
+                             "bout_en_bout_p95": round(q95 + centile(duree, 0.95), 1)}
+bilan["part_evenements_en_retard_silver"] = round(part_retard, 4)
+print(json.dumps(bilan["latence_silver_s"], indent=2))
+print(f"Événements Silver arrivés avec plus d'une minute de retard : {100 * part_retard:.1f} %")
+
+# %%
+# Temps de requêtes : la même question posée à Silver (Parquet) et à Gold (Delta, pré-agrégé)
+def mediane_s(action, essais=3):
+    temps = []
+    for _ in range(essais):
+        t0 = time.perf_counter()
+        action()
+        temps.append(time.perf_counter() - t0)
+    return round(statistics.median(temps), 2)
+
+
+sc.setJobGroup("p5-temps-requetes", "P5 Temps de requêtes Silver / Gold")
+silver_froid = spark.read.parquet(SILVER_CLEAN)
+kpi_froid = spark.read.format("delta").load(GOLD_KPI)
+requetes = {
+    "Silver : montant encaissé par ville (toutes partitions)":
+        lambda: silver_froid.filter("status = 'COMPLETED'").groupBy("city").agg(F.sum("amount_mad")).collect(),
+    "Silver : montant encaissé à Casablanca (élagage de partitions)":
+        lambda: silver_froid.filter("city = 'Casablanca' AND status = 'COMPLETED'").agg(F.sum("amount_mad")).collect(),
+    "Gold : montant encaissé par ville (KPI pré-agrégés)":
+        lambda: kpi_froid.groupBy("city").agg(F.sum("montant_total_mad")).collect(),
+    "Gold : Casablanca, dernière fenêtre":
+        lambda: kpi_froid.filter("city = 'Casablanca'").orderBy(F.desc("window_start")).limit(1).collect(),
+}
+temps_requetes = pd.DataFrame([{"requête": nom, "temps médian (s)": mediane_s(action)} for nom, action in requetes.items()])
+bilan["temps_requetes"] = temps_requetes.to_dict("records")
+temps_requetes
+
+# %%
+(RESULTS / "partie5_pipeline.json").write_text(json.dumps(bilan, indent=2, ensure_ascii=False, default=str) + "\n",
+                                                encoding="utf-8")
+print("Bilan écrit dans results/partie5_pipeline.json")
+spark.stop()

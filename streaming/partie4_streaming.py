@@ -140,7 +140,8 @@ def main() -> None:
 
     titre("Synthèse")
     if bronze is not None:
-        bronze.processAllAvailable()
+        # Pas de processAllAvailable() ici : avec un générateur qui publie sans arrêt, il reste
+        # toujours des données à lire et l'appel ne rendrait jamais la main.
         print(json.dumps(resume_requete(bronze), ensure_ascii=False, indent=2))
         bronze.stop()
     spark.stop()
