@@ -55,7 +55,7 @@ retrouvés par l'analyse de graphes, degrés identiques entre GraphX et GraphFra
 | `rapport/Rapport_SahlPay_Jalon1_10pages.pdf`, `…_complet.pdf` | rapports du Jalon 1 (version 10 pages et version complète de 28 pages) |
 | `rapport/latex/` | sources LaTeX : `rapport_final.tex`, `rapport_court.tex`, `rapport.tex`, préambule et page de garde communs, `generate_tex.py` et `generate_tex_final.py` (tableaux, figures et chiffres générés depuis `results/`) |
 | `rapport/captures/` | captures d'écran : Spark Master, Spark UI (DAG, plan SQL, onglet Structured Streaming), MinIO, tableau de bord, sous-graphes suspects |
-| `presentation/` | présentation PowerPoint du Jalon 1 (`.pptx`, avec notes de l'orateur) et son export PDF |
+| `presentation/` | présentations PowerPoint (`.pptx`, avec notes de l'orateur) et leurs exports PDF : **soutenance finale** (Parties 1 à 6) et Jalon 1 |
 
 ## Versions
 
@@ -263,10 +263,14 @@ tectonic -X compile rapport.tex               # rapport du Jalon 1, version comp
 
 Les informations de la page de garde (binôme, professeur, classe, année) sont des macros en tête de `preambule.tex`.
 
-### Présentation
+### Présentations
 
-`presentation/SahlPay_Jalon1_Presentation.pptx` : 11 diapositives (contexte, architecture, Parties 1 à 3, bilan) avec
-graphiques PowerPoint natifs et notes de l'orateur.
+- `presentation/SahlPay_Final_Presentation.pptx` : **soutenance finale**, 12 diapositives (vue d'ensemble, rappel du
+  Jalon 1, Structured Streaming et watermark, pipeline Bronze / Silver / Gold, exactly-once et reprise, analyse de
+  graphes, bilan) avec graphiques PowerPoint natifs et notes de l'orateur (environ 9 minutes, suivies de la
+  démonstration du tableau de bord). Les chiffres sont ceux du rapport final. Export : `SahlPay_Final_Presentation.pdf`.
+- `presentation/SahlPay_Jalon1_Presentation.pptx` : 11 diapositives du Jalon 1 (contexte, architecture, Parties 1 à 3,
+  bilan), avec notes de l'orateur. Export : `SahlPay_Jalon1_Presentation.pdf`.
 
 ## Générateur `producer.py`
 
